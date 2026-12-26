@@ -3,6 +3,8 @@
  * Texte teilen, dauerhaften Speicher erbitten, Art des Geräts erkennen.
  */
 
+import { holdScreenWakeLock } from "./wakeLock";
+
 export type ShareOutcome = "shared" | "copied" | "downloaded" | "cancelled" | "failed";
 
 /** Das Betriebssystem des Geräts, soweit es für Hinweise auf dem Bildschirm zählt. */
@@ -38,7 +40,10 @@ export interface Platform {
   os(): DeviceOs;
   /** Ob die App vom Home-Bildschirm aus läuft und nicht in einem Browserfenster. */
   standalone(): boolean;
-  /** Lässt den Bildschirm an, soweit der Browser das erlaubt. Gibt eine Funktion zum Freigeben zurück. */
+  /**
+   * Lässt den Bildschirm an, soweit der Browser das erlaubt, und fordert die Sperre nach einer Ablehnung wieder an
+   * (siehe `wakeLock.ts`). Gibt eine Funktion zum Freigeben zurück.
+   */
   keepScreenOn(): () => void;
   /** Datei weitergeben: am iPhone über „Teilen“ (zum Beispiel „In Dateien sichern“), sonst als Download. */
   saveFile(file: File): Promise<ShareOutcome>;
@@ -96,30 +101,13 @@ export function browserPlatform(win: Window = window): Platform {
     },
 
     keepScreenOn() {
-      let sentinel: WakeLockSentinel | null = null;
-      let released = false;
-      const acquire = async (): Promise<void> => {
-        if (released || doc.visibilityState !== "visible" || !("wakeLock" in nav)) return;
-        try {
-          const lock = await nav.wakeLock.request("screen");
-          if (released) await lock.release();
-          else sentinel = lock;
-        } catch {
-          // Nicht erlaubt (zum Beispiel Energiesparmodus): dann eben nicht.
-        }
-      };
-      const onVisibility = (): void => {
-        if (doc.visibilityState === "visible" && (sentinel === null || sentinel.released)) void acquire();
-      };
-      doc.addEventListener("visibilitychange", onVisibility);
-      void acquire();
-      return () => {
-        released = true;
-        doc.removeEventListener("visibilitychange", onVisibility);
-        const lock = sentinel;
-        sentinel = null;
-        if (lock && !lock.released) lock.release().catch(() => {});
-      };
+      return holdScreenWakeLock({
+        document: doc,
+        window: win,
+        wakeLock: "wakeLock" in nav && nav.wakeLock ? nav.wakeLock : undefined,
+        setTimeout: (callback, delayMs) => win.setTimeout(callback, delayMs),
+        clearTimeout: (handle) => win.clearTimeout(handle as number),
+      });
     },
 
     async saveFile(file) {

@@ -20,7 +20,7 @@
     <!-- Einstellungen -->
     <string name="settings_title">Einstellungen</string>
     <string name="settings_keep_screen_on">Bildschirm anlassen</string>
-    <string name="settings_keep_screen_on_hint">Solange ein Abend läuft, geht der Bildschirm nicht aus.</string>
+    <string name="settings_keep_screen_on_hint">In der Abendansicht geht der Bildschirm nicht aus, solange der Abend läuft.</string>
     <string name="settings_theme">Erscheinungsbild</string>
     <string name="settings_theme_system">wie System</string>
     <string name="settings_theme_light">hell</string>

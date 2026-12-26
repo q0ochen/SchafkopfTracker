@@ -5,6 +5,7 @@ import {
   answerPlaces,
   blockPlaceSearch,
   cancelShareMenu,
+  denyWakeLock,
   enterGame,
   expect,
   expectAccessible,
@@ -19,8 +20,10 @@ import {
   standing,
   startEvening,
   stubShareMenu,
+  stubWakeLock,
   test,
   waitUntilSaved,
+  wakeLockLog,
   withoutShareMenu,
 } from "./support";
 
@@ -455,6 +458,57 @@ test("Zurück geht auch, wenn der Browser keinen Schritt zurück kann", async ({
   await expect(page.getByRole("button", { name: "Spiel eintragen" })).toBeVisible();
   await page.getByRole("button", { name: "Zurück", exact: true }).click();
   await expect(page.getByRole("button", { name: "Weiterspielen" })).toBeVisible();
+});
+
+test("Bildschirm anlassen: nur in der Abendansicht eines laufenden Abends und nur mit der Einstellung", async ({ page }) => {
+  await stubWakeLock(page);
+  const held = async () => (await wakeLockLog(page)).held;
+  await startEvening(page);
+  await expect.poll(held).toBe(1);
+
+  // „Spiel eintragen“ ist ein eigener Bildschirm: Dort darf der Bildschirm ausgehen wie sonst.
+  await page.getByRole("button", { name: "Spiel eintragen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /Spiel \d+ eintragen/ })).toBeVisible();
+  await expect.poll(held).toBe(0);
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Spiel eintragen" })).toBeVisible();
+  await expect.poll(held).toBe(1);
+
+  // Start-Bildschirm: keine Sperre.
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Weiterspielen" })).toBeVisible();
+  await expect.poll(held).toBe(0);
+
+  // Ohne „Bildschirm anlassen“ fragt die Abendansicht gar nicht erst.
+  await page.getByRole("button", { name: "Einstellungen" }).click();
+  const setting = page.getByRole("switch", { name: /^Bildschirm anlassen/ });
+  await expect(setting).toBeChecked();
+  await setting.click();
+  await expect(setting).not.toBeChecked();
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
+  const requests = (await wakeLockLog(page)).requests;
+  await page.getByRole("button", { name: "Weiterspielen" }).click();
+  await expect(page.getByRole("button", { name: "Spiel eintragen" })).toBeVisible();
+  await page.getByRole("heading", { level: 1 }).click();
+  expect(await wakeLockLog(page)).toEqual({ requests, held: 0 });
+});
+
+test("Bildschirm anlassen: lehnt der Browser ab, fragt die App kurz danach und beim nächsten Antippen wieder", async ({ page }) => {
+  await stubWakeLock(page);
+  await startEvening(page);
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Weiterspielen" })).toBeVisible();
+
+  // Wie iOS nach einem Wechsel zum Home-Bildschirm: Die Anforderung beim Öffnen und die zwei danach scheitern.
+  await denyWakeLock(page, 3);
+  await page.getByRole("button", { name: "Weiterspielen" }).click();
+  await expect(page.getByRole("button", { name: "Spiel eintragen" })).toBeVisible();
+  await expect.poll(async () => (await wakeLockLog(page)).requests, { timeout: 15_000 }).toBe(4);
+  expect((await wakeLockLog(page)).held).toBe(0);
+
+  // Antippen, irgendwo in der Abendansicht: Jetzt klappt es.
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect.poll(async () => await wakeLockLog(page)).toEqual({ requests: 5, held: 1 });
 });
 
 /** Ein laufender Abend mit zwei Spielen; danach steht „Abend teilen“ offen (aus dem Menü des Abends). */

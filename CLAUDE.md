@@ -155,8 +155,8 @@ Dort gibt es den Werkzeug-Ordner nicht. Gebaut wird mit dem Gradle-Wrapper des P
   Golden-Test fehl, bis die Datei mit `-PgoldenWrite=true` neu erzeugt und der Port in `web/` angepasst ist
   (Befehle in `web/README.md`).
 - **Immer die Zahl der Tests ansehen** (`build/test-results/**/*.xml`), nicht nur „BUILD SUCCESSFUL“. Stand:
-  `domain` 729, `data` 296, `database` 24, `app` 255, Web 786 Unit-Tests (dazu 9, die nur mit echtem Server
-  laufen) und 64 Oberflächen-Tests je Playwright-Projekt, Server 578 pgTAP-Tests (die Workflows „Android“ und „Supabase“ prüfen Mindestzahlen). Der Build-Cache von Gradle ist
+  `domain` 729, `data` 296, `database` 24, `app` 258, Web 799 Unit-Tests (dazu 9, die nur mit echtem Server
+  laufen) und 66 Oberflächen-Tests je Playwright-Projekt, Server 578 pgTAP-Tests (die Workflows „Android“ und „Supabase“ prüfen Mindestzahlen). Der Build-Cache von Gradle ist
   bewusst aus (`gradle.properties`): Mit ihm ließ Kotlin nach einer Änderung an einer öffentlichen Schnittstelle
   stillschweigend die meisten Tests weg. Im Zweifel `--rerun-tasks` anhängen.
 - **Server der gemeinsamen Runde:** `supabase/tests/lokal/pruefen.sh` (mit `--installieren` holt es PostgreSQL, pgTAP
@@ -702,6 +702,20 @@ App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am R
   - Geplant läuft er erst nach einem Pull Request nach `main`. Der Nutzer wollte ihn („Ja, Pull Request anlegen“):
     Pull Request #30 vom 26.12.2026 mit dem Wecker und den Notizen seit dem 22.11.2026. Schließt kein Issue.
     „Supabase“ 26 auf dem Zweig grün (Stand `d9ddde2`).
+- **Bildschirm anlassen** (Wunsch des Nutzers: „Mach bitte auch, dass der Bildschirm nicht mehr aus geht, wenn man in
+  der Abendansicht ist. Aber nur in der Abendansicht“). Vertrag `docs/ARCHITEKTUR.md`, 4.5.
+  - Gab es in beiden Apps schon seit dem 15.11.2026: Einstellung „Bildschirm anlassen“, ab Werk an, wirkt nur in der
+    Abendansicht eines laufenden Abends. Welches Gerät der Nutzer meinte, ist nicht gefragt.
+  - Vermutete Ursache, nicht auf einem iPhone geprüft: iOS lehnt die Sperre der Web-App ab oder löst sie still (WebKit-
+    Fehler 254545 vor iOS 18.4 in der App vom Home-Bildschirm, 255363 nach einem Wechsel zum Home-Bildschirm). Die
+    Web-App fragte bisher nur beim Öffnen und beim Wiederkommen, ohne zweiten Versuch.
+  - Jetzt (`web/src/platform/wakeLock.ts`): erneut anfordern beim Wiederkommen (`visibilitychange`, `pageshow`,
+    `focus`), bei jedem Antippen und jeder Taste, und nach Ablehnung oder stillem Lösen zweimal ohne Zutun (1 s, 5 s).
+    13 Unit-Tests, 2 Oberflächentests mit nachgestellter Wake Lock API (`stubWakeLock`). Gegenprobe: Mit der alten
+    Fassung scheitert der zweite Oberflächentest.
+  - Android unverändert (`View.keepScreenOn` in `BoardScreen`), dazu `KeepScreenOnTest` (3 Fälle). Der Hinweis unter
+    der Einstellung nennt in beiden Apps jetzt die Abendansicht.
+  - Kam mit in Pull Request #30, der noch offen war (Beschreibung ergänzt).
 - **Bierkopf, was die Suche ergab** (nur Suchergebnisse; Wikipedia ist aus der Cloud-Umgebung nicht erreichbar,
   `ENOTFOUND`, nicht erneut versuchen):
   - Vor allem in Franken verbreitet, besonders um Bamberg.

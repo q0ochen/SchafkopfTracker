@@ -260,7 +260,7 @@ Kopfzeile `x-goog-api-key` wird von OkHttp nicht geschwärzt).
 
 - MVVM: je Bildschirm ein ViewModel mit `StateFlow` als Zustand; die Oberfläche liest nur diesen Zustand.
 - Navigation: eigener Stapel aus `Screen`-Werten (`Navigator`), je Eintrag ein eigener ViewModel-Speicher.
-- Bildschirme: Start, Neuer Abend (Datum 4.2, Ortsvorschläge 4.3), Abend, Abend bearbeiten (4.1), Spiel eintragen, Abend teilen (4.4, bis 21.11.2026 „Abschluss“), Statistik (ein Abend oder alle Abende, oben
+- Bildschirme: Start, Neuer Abend (Datum 4.2, Ortsvorschläge 4.3), Abend (Bildschirm anlassen 4.5), Abend bearbeiten (4.1), Spiel eintragen, Abend teilen (4.4, bis 21.11.2026 „Abschluss“), Statistik (ein Abend oder alle Abende, oben
   wählbar; Vermögensverlauf als selbst gezeichnetes Liniendiagramm mit Tabelle als Alternative; Spielarten als
   Balkendiagramm `GameModeChart` mit eigenem Maßstab je Spielart, `BarScale`), Spieler, Einstellungen, Regelwerk,
   Sicherung, Abend-Kommentator.
@@ -404,6 +404,27 @@ ein „Geldverlauf“ mit einer farbigen Linie je Spieler und einer Legende mit 
   (`navigator.share` mit der Datei, auf dem iPhone also direkt in WhatsApp und Co.); kann der Browser keine Dateien
   teilen, wird das Bild heruntergeladen. Meldungen: „Das Bild ist heruntergeladen.“ bzw. „Das Bild ließ sich nicht
   erstellen.“; Abbrechen im Teilen-Menü meldet nichts.
+
+### 4.5 Bildschirm anlassen (Android-App und Web-App gleich, Texte wörtlich)
+
+Am Tisch liegt das Handy mit der Abendansicht oft minutenlang unberührt da. Wunsch des Nutzers vom 26.12.2026: „dass
+der Bildschirm nicht mehr aus geht, wenn man in der Abendansicht ist. Aber nur in der Abendansicht“.
+
+- **Wann:** Nur solange die Abendansicht (Bildschirm „Abend“) eines laufenden Abends offen ist und die Einstellung
+  „Bildschirm anlassen“ an ist (ab Werk an). Auf allen anderen Bildschirmen, auch in „Spiel eintragen“, und bei einem
+  beendeten Abend gilt die Einstellung des Handys.
+- **Einstellung:** „Bildschirm anlassen“, darunter „In der Abendansicht geht der Bildschirm nicht aus, solange der
+  Abend läuft.“; die Web-App hängt „(soweit der Browser das erlaubt)“ an.
+- **Android:** `View.keepScreenOn` über `KeepScreenOn` in `BoardScreen` (keine Berechtigung nötig). Test:
+  `KeepScreenOnTest`.
+- **Web-App:** Screen Wake Lock API (`navigator.wakeLock`), gesteuert von `web/src/platform/wakeLock.ts`. Der Browser
+  darf die Sperre ablehnen oder still lösen. In der App vom Home-Bildschirm wirkte sie vor iOS 18.4 gar nicht
+  (WebKit-Fehler 254545), und nach einem Wechsel zum Home-Bildschirm scheitert das erneute Anfordern dort manchmal
+  (WebKit-Fehler 255363; ob das noch so ist, ist nicht geprüft). Deshalb fordert die Web-App eine
+  fehlende Sperre erneut an: wenn die Seite wieder sichtbar wird (`visibilitychange`, `pageshow`, `focus`), bei jedem
+  Antippen und jeder Taste, und nach einer Ablehnung oder einem stillen Lösen noch zweimal ohne Zutun (nach 1 und 5
+  Sekunden). Ohne Wake Lock API geschieht nichts. Tests: `wakeLock.test.ts` und zwei Oberflächentests mit
+  nachgestellter Wake Lock API (`stubWakeLock` in `e2e/support.ts`).
 
 ## 5. Tests
 
