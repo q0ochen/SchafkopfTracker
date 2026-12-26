@@ -173,8 +173,9 @@ Dort gibt es den Werkzeug-Ordner nicht. Gebaut wird mit dem Gradle-Wrapper des P
 
 ## Stand am 15.11.2026 (spätabends, nach der ersten Cloud-Sitzung)
 
-`main` enthält alles bis Pull Request #29 (Runde an jedem Abend, Runden wechseln, eindeutige Rundennamen; am
-22.11.2026 morgens zusammengeführt, siehe unten); davor #28 („Abend teilen“ mit Vermögensverlauf, Statistik als Bild),
+`main` enthält alles bis Pull Request #30 (Supabase-Wecker, Bildschirm anlassen auch beim Eintragen, Doppelbock; am
+26.12.2026 um 15:04 UTC zusammengeführt, siehe „Stand am 26.12.2026“); davor #29 (Runde an jedem Abend, Runden
+wechseln, eindeutige Rundennamen; am 22.11.2026 morgens zusammengeführt, siehe unten), #28 („Abend teilen“ mit Vermögensverlauf, Statistik als Bild),
 #27 (gesammelter Release vom 21.11.2026: Rückpfeil, geplante Abende,
 Ortsvorschläge), #26 („Abend bearbeiten“) und #25 (gemeinsame Runde, am 20.11.2026 auf Wunsch des
 Nutzers angelegt, „Ja pull request anlegen“, und von ihm um 18:40 zusammengeführt). `entwicklung` ist noch auf dem älteren Stand.
@@ -702,7 +703,8 @@ App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am R
   - Lauf 1 (26.12.2026, Zweig, `d9ddde2`) grün: Zustand `ACTIVE_HEALTHY` (das Projekt lief also wieder),
     Datenbank antwortet, Datenschnittstelle 401, Bestätigen des Zeitplans auf dem Zweig übersprungen.
   - Geplant läuft er erst nach einem Pull Request nach `main`. Der Nutzer wollte ihn („Ja, Pull Request anlegen“):
-    Pull Request #30 vom 26.12.2026 mit dem Wecker und den Notizen seit dem 22.11.2026. Schließt kein Issue.
+    Pull Request #30 vom 26.12.2026 mit dem Wecker und den Notizen seit dem 22.11.2026. Schließt kein Issue. Vom
+    Nutzer am 26.12.2026 um 15:04 UTC zusammengeführt (`e2d52e8`), siehe unten.
     „Supabase“ 26 auf dem Zweig grün (Stand `d9ddde2`).
 - **Bildschirm anlassen** (Wunsch des Nutzers: „Mach bitte auch, dass der Bildschirm nicht mehr aus geht, wenn man in
   der Abendansicht ist. Aber nur in der Abendansicht“). Vertrag `docs/ARCHITEKTUR.md`, 4.5.
@@ -717,7 +719,7 @@ App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am R
     Fassung scheitert der zweite Oberflächentest.
   - Android unverändert (`View.keepScreenOn` in `BoardScreen`), dazu `KeepScreenOnTest` (3 Fälle). Der Hinweis unter
     der Einstellung nennt in beiden Apps jetzt die Abendansicht.
-  - Kam mit in Pull Request #30, der noch offen war (Beschreibung ergänzt).
+  - Kam mit in Pull Request #30 (Beschreibung ergänzt).
 - **Bierkopf: kein eigener Modus** (entschieden vom Nutzer am 26.12.2026, nach den fünf Fragen von Claude zu Paaren,
   Strichen, Verdoppeln, Einsatz und gemischten Abenden): „Bierkopf musst du nicht einbauen. Das kann man einfach über
   die Rundenoptionen einpflegen. passt also so“. Was er mit „Rundenoptionen“ meint, ist nicht gefragt (vermutlich das
@@ -733,7 +735,7 @@ App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am R
     solche Abende dann sicher als unlesbar gelten (`RoundLink.unreadable`, Vertrag 8.4).
 - **Nächste Nachricht des Nutzers (26.12.2026, die Runde spielte gerade):** „auch beim spiel eintragen soll der
   Bildschirm nicht ausgehen. Doppelte Bockrunden müssen auch möglich sein“. Ohne Rückfrage umgesetzt, beides kam mit
-  in Pull Request #30 (noch offen):
+  in Pull Request #30:
   - **Bildschirm anlassen auch in „Spiel eintragen“** (und „Spiel ändern“), Vertrag 4.5. Android:
     `GameFormViewModel` liest die Einstellung (`GameFormUiState.keepScreenOn`), `KeepScreenOn` in `GameFormScreen`.
     Web: `useKeepScreenOn(evening)` (`web/src/ui/keepScreenOn.ts`) in beiden Bildschirmen; sie teilen sich eine
