@@ -149,13 +149,19 @@ Web-App teilt Bilder seitdem auch (über das Teilen-Menü des iPhones), ebenso d
   12.12.2026 soll damit schon mitlaufen. Vertrag: `docs/ARCHITEKTUR.md`, Abschnitt 8; Einrichtung:
   `docs/EINRICHTUNG-RUNDE.md`.
 - Keine Spracheingabe (19.11.2026): im Wirtshaus zu laut.
+- Doppelbock (26.12.2026, „Doppelte Bockrunden müssen auch möglich sein“): Wird während einer Bockrunde wieder eine
+  ausgelöst, beginnt die neue sofort; solange sich beide überschneiden, zählt jedes Spiel vierfach. Das ist jetzt die
+  Vorgabe, „anhängen“ und „ignorieren“ bleiben in den Regeln wählbar (`docs/ARCHITEKTUR.md`, 4.6).
+- Der Bildschirm bleibt an, solange die Abendansicht oder „Spiel eintragen“ eines laufenden Abends offen ist
+  (26.12.2026; abschaltbar in den Einstellungen, `docs/ARCHITEKTUR.md`, 4.5).
+- Kein eigener Bierkopf-Modus (26.12.2026): „Das kann man einfach über die Rundenoptionen einpflegen.“
 
 ## Offene Entscheidungen
 
 - Endgültiger Name der App: „Schafkopf Tracker“ heißt seit Juli 2026 bereits eine andere App in den Stores.
 - Kennung der App (`applicationId`), bevor die erste Testversion weitergegeben wird.
 - Kontra, Retour, Tout und Sie stehen nicht in der Vorgabe des Hauptentwicklers: eingebaut lassen oder entfernen?
-- Bockrunde im Einzelnen: Dauer (angenommen vier Spiele), erneutes Auslösen (angenommen: wird angehängt),
-  ob das Blatt mit den 6 Nixern zusammengeworfen wird (angenommen: ja).
+- Bockrunde im Einzelnen: Dauer (angenommen vier Spiele) und ob das Blatt mit den 6 Nixern zusammengeworfen wird
+  (angenommen: ja). Erneutes Auslösen ist entschieden (Doppelbock, siehe oben).
 - Laufende: Die Eingabe bietet Zahlen erst ab der Schwelle an (Rufspiel, Über Kreuz, Farbsolo ab 3; Wenz, Geier ab 2).
 - Wann gibt es eine Ausgabe ohne F-Droid (Ausgabe `full`), mit der die Uhr kommen kann?

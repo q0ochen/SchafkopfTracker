@@ -147,7 +147,10 @@ export const RuleSets = {
   },
 };
 
-/** Die Bockrunde mit den Standardwerten von Kotlins `BockRules()`: vier Spiele, Faktor 2, anhängen. */
+/**
+ * Die Bockrunde mit den Standardwerten von Kotlins `BockRules()`: vier Spiele, Faktor 2, Doppelbock (überschneiden sich
+ * zwei Bockrunden, zählt das Spiel vierfach).
+ */
 function defaultBockRules(): RuleSet["bock"] {
-  return { enabled: true, gamesPerTrigger: 4, factor: 2, stacking: "APPEND", thrownInConsumesBockGame: false };
+  return { enabled: true, gamesPerTrigger: 4, factor: 2, stacking: "STACK", thrownInConsumesBockGame: false };
 }

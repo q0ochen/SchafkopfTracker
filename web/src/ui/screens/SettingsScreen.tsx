@@ -143,7 +143,7 @@ export function SettingsScreen() {
         />
         <SwitchRow
           label="Bildschirm anlassen"
-          hint="Solange ein Abend läuft, geht der Bildschirm nicht aus (soweit der Browser das erlaubt)."
+          hint="In der Abendansicht und beim Eintragen geht der Bildschirm nicht aus, solange der Abend läuft (soweit der Browser das erlaubt)."
           checked={settings.keepScreenOn}
           onChange={(keepScreenOn) => void store.updateSettings((it) => ({ ...it, keepScreenOn }))}
         />

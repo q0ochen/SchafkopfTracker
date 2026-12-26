@@ -1,0 +1,188 @@
+# Hält den Server der gemeinsamen Runde wach. Supabase pausiert kostenlose Projekte nach etwa einer Woche mit zu wenig
+# Nutzung; danach gleichen die Apps nicht mehr ab, bis jemand im Dashboard „Restore project“ drückt.
+#
+# Einmal am Tag:
+#   1. Zustand des Projekts bei Supabase lesen. Ist es pausiert, wecken (Restore) und warten, bis es wieder läuft.
+#   2. Eine echte Abfrage an die Datenbank und eine Anfrage an die Datenschnittstelle (REST, mit dem öffentlichen
+#      Schlüssel). Supabase zählt Anfragen an die Datenbank als Nutzung; welche Art genau zählt, sagt Supabase nicht,
+#      deshalb beide.
+#   3. Bei GitHub den eigenen Zeitplan bestätigen: In öffentlichen Repositories schaltet GitHub geplante Läufe nach
+#      60 Tagen ohne Änderung am Repository ab.
+# Klappt etwas nicht, ist der Lauf rot, und die Meldung sagt auf Deutsch, was zu tun ist.
+#
+# Das Repository ist öffentlich und damit auch diese Ausgabe: Der Workflow gibt keine geheimen Werte und keine Daten
+# der Runde aus, nur den Zustand des Projekts.
+#
+# Braucht dasselbe wie „Supabase Deploy“ (Secrets SUPABASE_ACCESS_TOKEN und SUPABASE_DB_PASSWORD, Variable
+# SUPABASE_PROJECT_REF), dazu die öffentlichen Variablen SUPABASE_URL und SUPABASE_PUBLISHABLE_KEY. Geplant läuft er
+# nur auf `main`; von Hand: Actions → „Supabase-Wecker“ → Run workflow.
+name: Supabase-Wecker
+
+on:
+  schedule:
+    # Täglich um 03:41 UTC. Eine krumme Minute, weil sich Läufe zur vollen Stunde bei GitHub oft verspäten.
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+  # Zum Ausprobieren auf einem Arbeitszweig, sobald sich diese Datei ändert.
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/supabase-wecker.yml"]
+
+permissions:
+  contents: read
+  # Nur für Schritt 3 (den Zeitplan bestätigen).
+  actions: write
+
+concurrency:
+  group: supabase-wecker
+  cancel-in-progress: false
+
+jobs:
+  wecken:
+    name: Server wach halten
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - name: Einstellungen prüfen
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          fehler=0
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=$name fehlt::Bitte unter Settings → Secrets and variables → Actions anlegen, wie für „Supabase Deploy“ (Anleitung: supabase/README.md)."
+              fehler=1
+            fi
+          done
+          if [ -n "$SUPABASE_PROJECT_REF" ] && ! [[ "$SUPABASE_PROJECT_REF" =~ ^[a-z0-9]{20}$ ]]; then
+            echo "::error title=SUPABASE_PROJECT_REF ungültig::Gemeint ist die 20-stellige Kennung aus der Projekt-URL https://<referenz>.supabase.co."
+            fehler=1
+          fi
+          exit "$fehler"
+
+      # Zustand laut Supabase: ACTIVE_HEALTHY läuft, INACTIVE ist pausiert; dazwischen liegen Zustände wie RESTORING
+      # oder COMING_UP. Lässt sich der Zustand nicht lesen (etwa weil das Access Token das nicht darf), entscheidet
+      # allein die Abfrage an die Datenbank im nächsten Schritt.
+      - name: Zustand des Projekts, notfalls wecken
+        run: |
+          set -uo pipefail
+          projekt="https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF"
+          zustand() {
+            local code
+            code=$(curl -sS -o projekt.json -w '%{http_code}' --max-time 30 \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$projekt") || code=000
+            if [ "$code" = 200 ]; then jq -r '.status // "unbekannt"' projekt.json; else echo "nicht lesbar (HTTP $code)"; fi
+            rm -f projekt.json
+          }
+          warten() {
+            local runde jetzt
+            for runde in $(seq 1 45); do
+              sleep 20
+              jetzt=$(zustand)
+              echo "  nach $((runde * 20)) s: $jetzt"
+              if [ "$jetzt" = ACTIVE_HEALTHY ]; then return 0; fi
+            done
+            echo "::error title=Server wacht nicht auf::Nach 15 Minuten steht das Supabase-Projekt noch auf „$jetzt“. Bitte unter https://supabase.com/dashboard nachsehen."
+            return 1
+          }
+
+          jetzt=$(zustand)
+          echo "Zustand des Projekts: $jetzt"
+          case "$jetzt" in
+            ACTIVE_HEALTHY) ;;
+            INACTIVE)
+              echo "Das Projekt ist pausiert. Wecken …"
+              code=$(curl -sS -o wecken.json -w '%{http_code}' --max-time 60 -X POST \
+                -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$projekt/restore") || code=000
+              if [ "${code:0:1}" != 2 ]; then
+                # Fehlermeldungen der Schnittstelle enthalten keine geheimen Werte.
+                grund=$(jq -r '.message // .error // .' wecken.json 2>/dev/null | head -c 300) || grund="keine lesbare Antwort"
+                echo "::error title=Server pausiert::Das Supabase-Projekt ist pausiert, und das Wecken ging nicht (HTTP $code: $grund). Bitte unter https://supabase.com/dashboard das Projekt öffnen und „Restore project“ drücken."
+                exit 1
+              fi
+              rm -f wecken.json
+              warten || exit 1
+              echo "::notice title=Server geweckt::Das Supabase-Projekt war pausiert und läuft wieder."
+              ;;
+            RESTORING|COMING_UP|RESTARTING|UPGRADING|RESIZING)
+              echo "Das Projekt startet gerade. Warten …"
+              warten || exit 1
+              ;;
+            *)
+              echo "::warning title=Zustand unklar::Supabase meldet „$jetzt“. Die Abfrage an die Datenbank zeigt gleich, ob der Server antwortet."
+              ;;
+          esac
+
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      # Über den Pooler wie in „Supabase-Diagnose“: Die direkte Adresse der Datenbank ist nur über IPv6 erreichbar, die
+      # Rechner von GitHub haben kein IPv6. Gelesen wird nur eine Zahl, und die wird nicht ausgegeben.
+      - name: Datenbank abfragen
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -uo pipefail
+          verbunden=0
+          for versuch in 1 2 3; do
+            if supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" > /dev/null; then
+              verbunden=1
+              break
+            fi
+            echo "Verbinden hat nicht geklappt (Versuch $versuch von 3)."
+            sleep 30
+          done
+          if [ "$verbunden" != 1 ] || [ ! -f supabase/.temp/pooler-url ]; then
+            echo "::error title=Datenbank nicht erreichbar::Die Datenbank des Supabase-Projekts antwortet nicht. Ist das Projekt pausiert? Bitte unter https://supabase.com/dashboard nachsehen und gegebenenfalls „Restore project“ drücken."
+            exit 1
+          fi
+          export PGPASSWORD="$SUPABASE_DB_PASSWORD"
+          for versuch in 1 2 3; do
+            if psql "$(cat supabase/.temp/pooler-url)" -X -q -t -A -v ON_ERROR_STOP=1 \
+                 -c "select count(*) from public.round_evenings" > /dev/null; then
+              echo "Die Datenbank antwortet."
+              exit 0
+            fi
+            echo "Abfrage hat nicht geklappt (Versuch $versuch von 3)."
+            sleep 30
+          done
+          echo "::error title=Datenbank antwortet nicht::Die Abfrage an die Datenbank des Supabase-Projekts ist dreimal gescheitert. Bitte unter https://supabase.com/dashboard nachsehen."
+          exit 1
+
+      # Ohne Anmeldung darf die Datenschnittstelle nichts zeigen: Erwartet ist 401 (keine Rechte), wie bei jedem
+      # Besucher ohne Konto. Die Anfrage läuft trotzdem bis in die Datenbank und zählt so als Nutzung.
+      - name: Datenschnittstelle anfragen
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -uo pipefail
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::warning::SUPABASE_URL oder SUPABASE_PUBLISHABLE_KEY fehlt; die Anfrage an die Datenschnittstelle entfällt."
+            exit 0
+          fi
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            "${SUPABASE_URL%/}/rest/v1/round_evenings?select=id&limit=1") || code=000
+          case "$code" in
+            200|401|403) echo "Die Datenschnittstelle antwortet (HTTP $code)." ;;
+            *) echo "::warning title=Datenschnittstelle::Unerwartete Antwort (HTTP $code). Die Datenbank selbst hat geantwortet." ;;
+          esac
+
+      # Ob das den Zähler von GitHub zurücksetzt, ist nicht dokumentiert. Schaltet GitHub den Wecker trotzdem ab,
+      # steht unter Actions → „Supabase-Wecker“ ein Knopf „Enable workflow“.
+      - name: Zeitplan bei GitHub bestätigen
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/supabase-wecker.yml/enable" --silent; then
+            echo "Zeitplan bestätigt."
+          else
+            echo "::warning::Den Zeitplan bei GitHub zu bestätigen ging nicht. Der Wecker läuft trotzdem weiter, bis GitHub ihn nach 60 Tagen ohne Änderung am Repository abschaltet."
+          fi

@@ -83,9 +83,18 @@
     <string name="board_undo_last_description">Letzten Eintrag zurücknehmen</string>
     <string name="board_status_next_game">Spiel %1$d</string>
     <string name="board_status_dealer">Geber: %1$s</string>
+    <!-- Bock-Stufe: eine Bockrunde, zwei überschneiden sich (Doppelbock), ab drei mit dem Faktor -->
+    <string name="bock_level_single">Bock</string>
+    <string name="bock_level_double">Doppelbock</string>
+    <string name="bock_level_multi">Bock ×%1$d</string>
+    <!-- Statuszeile: das erste Stück der kommenden Bockspiele, dann die weiteren (docs/ARCHITEKTUR.md, 4.6) -->
     <plurals name="board_status_bock">
-        <item quantity="one">Bock: noch %1$d Spiel</item>
-        <item quantity="other">Bock: noch %1$d Spiele</item>
+        <item quantity="one">%1$s: noch %2$d Spiel</item>
+        <item quantity="other">%1$s: noch %2$d Spiele</item>
+    </plurals>
+    <plurals name="board_status_bock_then">
+        <item quantity="one">danach %1$s: %2$d Spiel</item>
+        <item quantity="other">danach %1$s: %2$d Spiele</item>
     </plurals>
     <string name="board_no_entries">Noch nichts eingetragen.</string>
     <string name="board_menu_statistics">Statistik dieses Abends</string>
@@ -122,6 +131,11 @@
     <string name="bock_dialog_unknown">Ohne Angabe</string>
     <string name="bock_dialog_thrown_in">Blatt wurde zusammengeworfen</string>
     <string name="bock_dialog_confirm">Bockrunde starten</string>
+    <string name="bock_dialog_running_stack">Es läuft schon eine Bockrunde. Die neue beginnt sofort: Solange sich beide überschneiden, zählt jedes Spiel vierfach (Doppelbock).</string>
+    <string name="bock_dialog_running_stack_multi">Es laufen schon %1$d Bockrunden. Die neue beginnt sofort und verdoppelt noch einmal, solange sie sich überschneiden.</string>
+    <string name="bock_dialog_running_append">Es läuft schon eine Bockrunde. Die neue wird hinten angehängt (kein Doppelbock).</string>
+    <string name="bock_dialog_running_ignore">Es läuft schon eine Bockrunde. Eine weitere zählt an diesem Abend nicht.</string>
+    <string name="bock_dialog_running_rules">Ändern lässt sich das unter „Regeln dieses Abends“.</string>
 
     <!-- Einträge in der Liste -->
     <string name="entry_thrown_in">Zusammengeworfen</string>
@@ -164,7 +178,11 @@
     <string name="form_level">Ausgang</string>
     <string name="form_announcement">Ansage</string>
     <string name="form_bock">Bock (zählt doppelt)</string>
+    <string name="form_bock_double">Doppelbock (zählt vierfach)</string>
+    <string name="form_bock_multi">Bock ×%1$d (zählt %1$d-fach)</string>
     <string name="form_bock_hint_counter">Vorbelegt, weil eine Bockrunde läuft.</string>
+    <string name="form_bock_hint_double">Vorbelegt, weil sich zwei Bockrunden überschneiden.</string>
+    <string name="form_bock_hint_multi">Vorbelegt, weil sich %1$d Bockrunden überschneiden.</string>
     <string name="form_value">Spielwert</string>
     <string name="form_value_formula">%1$s × %2$d = %3$s</string>
     <string name="form_result">Ergebnis</string>

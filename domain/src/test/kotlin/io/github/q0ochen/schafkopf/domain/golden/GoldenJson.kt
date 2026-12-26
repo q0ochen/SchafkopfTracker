@@ -237,6 +237,17 @@ internal object GoldenJson {
         put("nextBockExponent", state.nextBockExponent)
         put("bockGamesRemaining", state.bockGamesRemaining)
         put("gamesPlayed", state.gamesPlayed)
+        put(
+            "bockOutlook",
+            JsonArray(
+                state.bockOutlook.map { stretch ->
+                    buildJsonObject {
+                        put("exponent", stretch.exponent)
+                        put("games", stretch.games)
+                    }
+                },
+            ),
+        )
     }
 
     fun transfers(transfers: List<Transfer>): JsonArray = JsonArray(

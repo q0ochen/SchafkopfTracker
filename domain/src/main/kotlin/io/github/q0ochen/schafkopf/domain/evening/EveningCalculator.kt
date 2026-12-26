@@ -49,11 +49,22 @@ data class EntryResult(
 )
 
 /**
+ * Ein Stück der kommenden Bockspiele, in dem jedes Spiel dieselbe Bock-Stufe hat.
+ *
+ * @property exponent Bock-Stufe: 1 = Bock, 2 = Doppelbock (zwei Bockrunden überschneiden sich) und so weiter.
+ * @property games Wie viele Spiele hintereinander diese Stufe haben.
+ */
+data class BockStretch(val exponent: Int, val games: Int)
+
+/**
  * Der vollständig durchgerechnete Abend.
  *
  * @property nextDealer Wer das nächste Spiel gibt. Ohne Sitzordnung (beschädigte Daten) der eingetragene erste Geber.
  * @property nextBockExponent Bock-Stufe des nächsten Spiels (0 = kein Bockspiel).
  * @property bockGamesRemaining Wie viele der kommenden Spiele noch Bockspiele sind.
+ * @property bockOutlook Die kommenden Bockspiele in Stücken gleicher Stufe, das nächste Spiel zuerst; die Stufe nimmt
+ *   nur ab (Bockrunden enden, neue kommen nur durch einen weiteren Eintrag). Leer, solange keine Bockrunde läuft.
+ *   Zusammen sind es [bockGamesRemaining] Spiele; das erste Stück hat die Stufe [nextBockExponent].
  */
 data class EveningState(
     val evening: Evening,
@@ -64,6 +75,7 @@ data class EveningState(
     val nextBockExponent: Int,
     val bockGamesRemaining: Int,
     val gamesPlayed: Int,
+    val bockOutlook: List<BockStretch>,
 )
 
 /**
@@ -184,6 +196,7 @@ object EveningCalculator {
             nextBockExponent = bock.exponent,
             bockGamesRemaining = bock.remaining,
             gamesPlayed = gamesPlayed,
+            bockOutlook = bock.outlook,
         )
     }
 
@@ -227,6 +240,22 @@ internal class BockQueue(private val rules: BockRules) {
 
     /** Anzahl der kommenden Spiele, die noch Bockspiele sind. */
     val remaining: Int get() = rounds.maxOrNull() ?: 0
+
+    /**
+     * Die kommenden Bockspiele in Stücken gleicher Stufe: Solange alle Runden laufen, zählt jede mit; dann endet die
+     * kürzeste, und die Stufe sinkt um eins. Runden, die gleichzeitig enden, ergeben kein leeres Stück.
+     */
+    val outlook: List<BockStretch>
+        get() {
+            val ends = rounds.sorted()
+            val stretches = ArrayList<BockStretch>()
+            var done = 0
+            for ((index, end) in ends.withIndex()) {
+                if (end > done) stretches += BockStretch(exponent = ends.size - index, games = end - done)
+                done = end
+            }
+            return stretches
+        }
 
     fun trigger() {
         if (!rules.enabled || rules.gamesPerTrigger <= 0) return

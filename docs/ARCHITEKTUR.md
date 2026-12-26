@@ -106,6 +106,16 @@ falschen Summen:
 - Bock: Jedes Spiel hat einen Bock-Schalter. Der Bock-Zähler belegt ihn vor: „6 Nixer“ (`BockTriggerEntry`) legt
   `gamesPerTrigger` Bockspiele in den Zähler, jedes gespielte Spiel verbraucht eines. Von Hand lässt sich der
   Schalter je Spiel umstellen (`BockOverride`).
+- Wird während einer Bockrunde wieder eine ausgelöst, entscheidet `BockRules.stacking`: `STACK` (Doppelbock) beginnt
+  sofort eine zweite Bockrunde, und solange sich beide überschneiden, zählt jedes Spiel vierfach (`bockExponent` 2,
+  bei drei Runden 3 und so weiter); `APPEND` hängt die Spiele hinten an die laufende an; `IGNORE` lässt die neue weg.
+  Seit dem 26.12.2026 ist `STACK` die Vorgabe (`BockRules()`, beide Vorlagen, Standardwert des Dateiformats; Wunsch
+  des Nutzers: „Doppelte Bockrunden müssen auch möglich sein“). Abende und Vorlagen, die schon `append` gespeichert
+  haben, behalten es (das Dateiformat schreibt das Feld immer). `EveningState.bockOutlook` beschreibt die kommenden
+  Bockspiele als Abschnitte (`BockStretch(exponent, games)`), zum Beispiel zwei Spiele Doppelbock, danach zwei Spiele
+  Bock; die Summe ist `bockGamesRemaining`. Von Hand lässt sich der Bock-Schalter nur an- oder ausschalten: an heißt
+  die Stufe des Zählers, mindestens einfacher Bock (`FORCE_ON`), aus heißt kein Bock. Doppelbock von Hand, ohne dass
+  sich zwei Bockrunden überschneiden, gibt es nicht.
 - Gewinner eines Spiels (`GameEntry.winners(seating)`) ergeben sich aus Ansager, Mitspieler und Ausgang.
 - Über Kreuz kennt keinen Ansager (`GameType.hasDeclarer` ist `false`): `declarer` und `partner` bezeichnen dort nur
   das eine der beiden Paare, `declarerWon` sagt, ob dieses Paar gewonnen hat.
@@ -260,7 +270,7 @@ Kopfzeile `x-goog-api-key` wird von OkHttp nicht geschwärzt).
 
 - MVVM: je Bildschirm ein ViewModel mit `StateFlow` als Zustand; die Oberfläche liest nur diesen Zustand.
 - Navigation: eigener Stapel aus `Screen`-Werten (`Navigator`), je Eintrag ein eigener ViewModel-Speicher.
-- Bildschirme: Start, Neuer Abend (Datum 4.2, Ortsvorschläge 4.3), Abend, Abend bearbeiten (4.1), Spiel eintragen, Abend teilen (4.4, bis 21.11.2026 „Abschluss“), Statistik (ein Abend oder alle Abende, oben
+- Bildschirme: Start, Neuer Abend (Datum 4.2, Ortsvorschläge 4.3), Abend (Bildschirm anlassen 4.5), Abend bearbeiten (4.1), Spiel eintragen, Abend teilen (4.4, bis 21.11.2026 „Abschluss“), Statistik (ein Abend oder alle Abende, oben
   wählbar; Vermögensverlauf als selbst gezeichnetes Liniendiagramm mit Tabelle als Alternative; Spielarten als
   Balkendiagramm `GameModeChart` mit eigenem Maßstab je Spielart, `BarScale`), Spieler, Einstellungen, Regelwerk,
   Sicherung, Abend-Kommentator.
@@ -404,6 +414,67 @@ ein „Geldverlauf“ mit einer farbigen Linie je Spieler und einer Legende mit 
   (`navigator.share` mit der Datei, auf dem iPhone also direkt in WhatsApp und Co.); kann der Browser keine Dateien
   teilen, wird das Bild heruntergeladen. Meldungen: „Das Bild ist heruntergeladen.“ bzw. „Das Bild ließ sich nicht
   erstellen.“; Abbrechen im Teilen-Menü meldet nichts.
+
+### 4.5 Bildschirm anlassen (Android-App und Web-App gleich, Texte wörtlich)
+
+Am Tisch liegt das Handy mit der Abendansicht oft minutenlang unberührt da. Wünsche des Nutzers vom 26.12.2026: „dass
+der Bildschirm nicht mehr aus geht, wenn man in der Abendansicht ist. Aber nur in der Abendansicht“, danach „auch beim
+spiel eintragen soll der Bildschirm nicht ausgehen“.
+
+- **Wann:** Nur solange die Abendansicht (Bildschirm „Abend“) oder „Spiel eintragen“ (auch „Spiel ändern“) eines
+  laufenden Abends offen ist und die Einstellung „Bildschirm anlassen“ an ist (ab Werk an). Auf allen anderen
+  Bildschirmen und bei einem beendeten Abend gilt die Einstellung des Handys.
+- **Einstellung:** „Bildschirm anlassen“, darunter „In der Abendansicht und beim Eintragen geht der Bildschirm nicht
+  aus, solange der Abend läuft.“; die Web-App hängt „(soweit der Browser das erlaubt)“ an.
+- **Android:** `View.keepScreenOn` über `KeepScreenOn` in `BoardScreen` und `GameFormScreen` (keine Berechtigung
+  nötig; `GameFormUiState.keepScreenOn` liest die Einstellung). Test: `KeepScreenOnTest` (Abendansicht, Eintragen,
+  Ändern).
+- **Web-App:** Screen Wake Lock API (`navigator.wakeLock`), gesteuert von `web/src/platform/wakeLock.ts`; beide
+  Bildschirme rufen `useKeepScreenOn(evening)` (`web/src/ui/keepScreenOn.ts`). Die Bildschirme teilen sich eine Sperre
+  (`shareScreenLock` zählt, wer sie braucht): Beim Wechsel von der Abendansicht zu „Spiel eintragen“ und zurück wird
+  sie erst eine Sekunde nach dem letzten Abmelden gelöst, damit der Browser nicht bei jedem Wechsel neu gefragt
+  wird (iOS lehnt das manchmal ab). Der Browser
+  darf die Sperre ablehnen oder still lösen. In der App vom Home-Bildschirm wirkte sie vor iOS 18.4 gar nicht
+  (WebKit-Fehler 254545), und nach einem Wechsel zum Home-Bildschirm scheitert das erneute Anfordern dort manchmal
+  (WebKit-Fehler 255363; ob das noch so ist, ist nicht geprüft). Deshalb fordert die Web-App eine
+  fehlende Sperre erneut an: wenn die Seite wieder sichtbar wird (`visibilitychange`, `pageshow`, `focus`), bei jedem
+  Antippen und jeder Taste, und nach einer Ablehnung oder einem stillen Lösen noch zweimal ohne Zutun (nach 1 und 5
+  Sekunden). Ohne Wake Lock API geschieht nichts. Tests: `wakeLock.test.ts` und zwei Oberflächentests mit
+  nachgestellter Wake Lock API (`stubWakeLock` in `e2e/support.ts`).
+
+### 4.6 Bock und Doppelbock (Android-App und Web-App gleich, Texte wörtlich)
+
+Wunsch des Nutzers vom 26.12.2026: „Doppelte Bockrunden müssen auch möglich sein“. Rechnung siehe Abschnitt 2,
+„Abend“. Die Texte stehen in Android in `app/ui/common/BockTexts.kt` (dazu `strings.xml`), in der Web-App in
+`web/src/ui/bockTexts.ts` und `web/src/ui/format.ts`.
+
+- **Stufen:** Exponent 1 „Bock“, 2 „Doppelbock“, ab 3 „Bock ×8“, „Bock ×16“ und so weiter (der Faktor ist 2 hoch
+  Exponent; die Einträge der Liste schreiben weiterhin „Bock ×4“ usw.).
+- **Statuszeile der Abendansicht:** je Abschnitt von `bockOutlook`, mit „, “ verbunden: der erste „‹Stufe›: noch 1
+  Spiel“ bzw. „‹Stufe›: noch N Spiele“, jeder weitere „danach ‹Stufe›: 1 Spiel“ bzw. „danach ‹Stufe›: N Spiele“.
+  Beispiel: „Doppelbock: noch 2 Spiele, danach Bock: 2 Spiele“. Ohne laufende Bockrunde steht dort nichts zu Bock.
+- **Dialog „Bockrunde auslösen“:** Läuft schon eine Bockrunde, steht vor „Wer hatte die 6 Nixer?“ ein Hinweis nach
+  `stacking`, danach immer „ Ändern lässt sich das unter „Regeln dieses Abends“.“:
+  - `STACK`, eine Runde läuft: „Es läuft schon eine Bockrunde. Die neue beginnt sofort: Solange sich beide
+    überschneiden, zählt jedes Spiel vierfach (Doppelbock).“
+  - `STACK`, N ≥ 2 Runden laufen: „Es laufen schon N Bockrunden. Die neue beginnt sofort und verdoppelt noch einmal,
+    solange sie sich überschneiden.“
+  - `APPEND`: „Es läuft schon eine Bockrunde. Die neue wird hinten angehängt (kein Doppelbock).“
+  - `IGNORE`: „Es läuft schon eine Bockrunde. Eine weitere zählt an diesem Abend nicht.“
+  Android lässt den Inhalt des Dialogs schieben (mit Hinweis und großer Schrift passt er sonst nicht auf kleine
+  Handys).
+- **„Spiel eintragen“:** Der Bock-Schalter heißt nach der Stufe des Spiels „Bock (zählt doppelt)“, „Doppelbock (zählt
+  vierfach)“ bzw. „Bock ×8 (zählt 8-fach)“. Belegt der Zähler ihn vor, steht darunter „Vorbelegt, weil eine Bockrunde
+  läuft.“, „Vorbelegt, weil sich zwei Bockrunden überschneiden.“ bzw. „Vorbelegt, weil sich N Bockrunden
+  überschneiden.“
+- **Regeln:** „Wird während einer Bockrunde wieder eine ausgelöst“ mit „anhängen“, „Doppelbock (×4)“, „ignorieren“
+  untereinander (nebeneinander bräche „Doppelbock“ auf schmalen Handys mitten im Wort um), darunter je nach Wahl
+  „Die neue Bockrunde beginnt, wenn die laufende vorbei ist.“, „Die neue Bockrunde beginnt sofort. Solange sich beide
+  überschneiden, zählt jedes Spiel vierfach.“ bzw. „Während einer Bockrunde lösen 6 Nixer keine weitere aus.“
+- **Ältere Apps:** Neue Werte im Dateiformat gibt es nicht (`stack` gab es schon), ältere Apps rechnen Doppelbock
+  also gleich, zeigen aber die alten Texte (in den Regeln „stapeln (×4)“).
+- Tests: `DoppelbockScreenshotTest` (Bildschirmfotos 72 bis 75), `bockTexts.test.ts`, Oberflächentest „Doppelbock“
+  in `e2e/app.spec.ts`; Rechnung: `EveningCalculatorTest`, `HandCalculatedEveningTest` (von Hand nachgerechnet).
 
 ## 5. Tests
 

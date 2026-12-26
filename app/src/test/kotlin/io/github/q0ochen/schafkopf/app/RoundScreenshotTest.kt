@@ -501,9 +501,11 @@ class RoundScreenshotTest {
         compose.waitForText("Wirtshaus zur Post")
 
         compose.onNodeWithText("Abgeglichen").assertExists()
-        // Jeder Abend sagt, zu welcher Runde er gehört (docs/ARCHITEKTUR.md 8.9): die Zeile der Runde und die Karte.
-        compose.onAllNodesWithText("Runde: Schafkopfrunde").assertCountEquals(2)
-        compose.onNode(hasText("Wirtshaus zur Post", substring = true) and hasText("Runde: Schafkopfrunde")).assertExists()
+        // Jeder Abend sagt, zu welcher Runde er gehört (docs/ARCHITEKTUR.md 8.9): die Zeile der Runde, die Karte
+        // „Abend läuft“ und die Karte in der Liste. (Der Abend vom 12.12.2026 lag beim Schreiben des Tests in der Zukunft
+        // und galt als geplant; seit dem Tag selbst läuft er. Er liegt jetzt für immer in der Vergangenheit.)
+        compose.onAllNodesWithText("Runde: Schafkopfrunde").assertCountEquals(3)
+        compose.onAllNodes(hasText("Wirtshaus zur Post", substring = true) and hasText("Runde: Schafkopfrunde")).assertCountEquals(2)
         capture("54_start_mit_runde")
     }
 
@@ -534,9 +536,10 @@ class RoundScreenshotTest {
         val choice = "Runde: Schafkopfrunde (Ich). Tippen, um eine andere Runde zu wählen."
         compose.waitFor("Die Auswahl der Runde") { compose.onAllNodesWithContentDescription(choice).fetchSemanticsNodes().isNotEmpty() }
 
-        // Die Auswahl zeigt den Namen; in der Zeile steht er deshalb nicht noch einmal, nur an der Karte des Abends.
+        // Die Auswahl zeigt den Namen; in der Zeile steht er deshalb nicht noch einmal, nur an den Karten des Abends
+        // („Abend läuft“ und die Liste).
         compose.onNodeWithText("Gemeinsame Runden").assertExists()
-        compose.onAllNodesWithText("Runde: Schafkopfrunde").assertCountEquals(1)
+        compose.onAllNodesWithText("Runde: Schafkopfrunde").assertCountEquals(2)
         compose.onNodeWithContentDescription(choice).performClick()
         compose.waitForText("Schafkopfrunde (Bert)")
         compose.onNodeWithText("Stammtisch").assertExists()

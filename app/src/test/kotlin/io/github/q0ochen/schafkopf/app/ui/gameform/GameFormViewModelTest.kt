@@ -9,6 +9,7 @@ import io.github.q0ochen.schafkopf.domain.model.Player
 import io.github.q0ochen.schafkopf.domain.model.PlayerId
 import io.github.q0ochen.schafkopf.domain.ports.InMemoryEveningRepository
 import io.github.q0ochen.schafkopf.domain.ports.InMemoryPlayerRepository
+import io.github.q0ochen.schafkopf.domain.ports.InMemorySettingsRepository
 import io.github.q0ochen.schafkopf.domain.rules.GameType
 import io.github.q0ochen.schafkopf.domain.rules.RuleSet
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +60,7 @@ class GameFormViewModelTest {
         val players = InMemoryPlayerRepository(seating.mapIndexed { index, id -> Player(id, "Spieler ${index + 1}", colorIndex = index) })
         var next = 0
         val editor = EveningEditor(evenings, Clock.fixed(start, ZoneOffset.UTC)) { "neu-${++next}" }
-        return GameFormViewModel(evening.id, entryId, evenings, players, editor) to evenings
+        return GameFormViewModel(evening.id, entryId, evenings, players, editor, InMemorySettingsRepository()) to evenings
     }
 
     private fun evening(vararg games: GameEntry) = Evening(

@@ -6,9 +6,11 @@ import { useMemo, useRef, useState } from "preact/hooks";
 import type { Evening, GameEntry, KontraLevel, ResultLevel, Suit } from "../../core/model";
 import { GAME_TYPES, KONTRA_LEVELS, RESULT_LEVELS, SUITS } from "../../core/model";
 import { allowsSie, allowsTout, hasDeclarer, isSolo } from "../../core/rules/RuleSet";
+import { bockSwitchHint, bockSwitchLabel } from "../bockTexts";
 import { ChoiceRow, ChoiceTile, Dialog, Hint, Icon, SectionHeading, TopBar } from "../components";
 import { useAppState, useNames, useServices } from "../context";
 import { formatAmount, GAME_TYPE_LABELS, KONTRA_LABELS, LEVEL_LABELS, SUIT_LABELS } from "../format";
+import { useKeepScreenOn } from "../keepScreenOn";
 import {
   defaultType,
   draftOf,
@@ -189,8 +191,9 @@ function FormContent({
       {rules.bock.enabled || state.bockExponent > 0 ? (
         <div class="spaced-top">
           <ChoiceTile
-            text="Bock (zählt doppelt)"
-            supporting={state.autoBockExponent > 0 && draft.bockOverride === "AUTO" ? "Vorbelegt, weil eine Bockrunde läuft." : null}
+            // Überschneiden sich zwei Bockrunden, heißt der Schalter „Doppelbock (zählt vierfach)“.
+            text={bockSwitchLabel(state.bockExponent)}
+            supporting={state.autoBockExponent > 0 && draft.bockOverride === "AUTO" ? bockSwitchHint(state.autoBockExponent) : null}
             selected={state.bockExponent > 0}
             onClick={() => change((d) => setBock(d, state.bockExponent === 0, state.autoBockExponent))}
             tall
@@ -299,6 +302,8 @@ export function GameFormScreen({ eveningId, entryId }: { eveningId: string; entr
   const done = useRef(false);
   const shown = draft ?? (evening ? initialDraft(evening, existing) : null);
   const state = useMemo(() => (evening && shown ? formState(evening, existing, shown) : null), [evening, existing, shown]);
+  // Wie in der Abendansicht: Beim Eintragen soll der Bildschirm nicht ausgehen.
+  useKeepScreenOn(evening);
 
   if (!evening || !state || !shown || (entryId !== null && !existing)) {
     return (

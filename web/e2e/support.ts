@@ -97,6 +97,68 @@ export async function enterGame(
   await expect(page.getByRole("button", { name: "Spiel eintragen" })).toBeVisible();
 }
 
+/** Was die nachgestellte Wake Lock API ({@link stubWakeLock}) bisher erlebt hat. */
+export interface WakeLockLog {
+  /** Anforderungen insgesamt, auch abgelehnte. */
+  readonly requests: number;
+  /** Sperren, die gerade gelten. */
+  readonly held: number;
+}
+
+/**
+ * Stellt `navigator.wakeLock` nach und schreibt mit, welche Sperren gelten (docs/ARCHITEKTUR.md, 4.5). Mit
+ * {@link denyWakeLock} lehnt es die nächsten Anforderungen ab, wie iOS nach einem Wechsel zum Home-Bildschirm. Muss
+ * vor dem ersten Öffnen der Seite stehen; jedes Neuladen beginnt von vorn.
+ */
+export async function stubWakeLock(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const log = { requests: 0, held: 0, deny: 0 };
+    (window as unknown as { __wakeLock: typeof log }).__wakeLock = log;
+    const wakeLock = {
+      request(type: string) {
+        log.requests += 1;
+        if (log.deny > 0) {
+          log.deny -= 1;
+          return Promise.reject(new DOMException("Abgelehnt", "NotAllowedError"));
+        }
+        log.held += 1;
+        const listeners = new Set<() => void>();
+        const sentinel = {
+          type,
+          released: false,
+          addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+          removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+          release() {
+            if (!sentinel.released) {
+              sentinel.released = true;
+              log.held -= 1;
+              for (const listener of listeners) listener();
+            }
+            return Promise.resolve();
+          },
+        };
+        return Promise.resolve(sentinel);
+      },
+    };
+    Object.defineProperty(Navigator.prototype, "wakeLock", { configurable: true, get: () => wakeLock });
+  });
+}
+
+/** Die nächsten `count` Anforderungen der nachgestellten Wake Lock API scheitern. */
+export async function denyWakeLock(page: Page, count: number): Promise<void> {
+  await page.evaluate((times) => {
+    (window as unknown as { __wakeLock: { deny: number } }).__wakeLock.deny = times;
+  }, count);
+}
+
+/** Der Stand der nachgestellten Wake Lock API. */
+export async function wakeLockLog(page: Page): Promise<WakeLockLog> {
+  return page.evaluate(() => {
+    const log = (window as unknown as { __wakeLock: WakeLockLog }).__wakeLock;
+    return { requests: log.requests, held: log.held };
+  });
+}
+
 /** Stand eines Spielers in der Kopfzeile des Abends (Beschriftung für Screenreader). */
 export function standing(page: Page, name: string) {
   return page.getByRole("region", { name: "Stand" }).getByRole("listitem").filter({ hasText: name });

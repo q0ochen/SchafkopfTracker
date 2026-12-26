@@ -189,6 +189,7 @@ val appModule = module {
             evenings = get(),
             players = get(),
             editor = get(),
+            settings = get(),
         )
     }
     viewModel { params ->

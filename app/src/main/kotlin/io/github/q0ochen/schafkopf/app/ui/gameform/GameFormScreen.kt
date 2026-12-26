@@ -39,14 +39,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.q0ochen.schafkopf.R
 import io.github.q0ochen.schafkopf.app.ui.common.ChoiceRow
 import io.github.q0ochen.schafkopf.app.ui.common.ChoiceTile
+import io.github.q0ochen.schafkopf.app.ui.common.KeepScreenOn
+import io.github.q0ochen.schafkopf.app.ui.common.Money
 import io.github.q0ochen.schafkopf.app.ui.common.SectionHeading
 import io.github.q0ochen.schafkopf.app.ui.common.SubScreenTopBar
+import io.github.q0ochen.schafkopf.app.ui.common.bockSwitchHint
+import io.github.q0ochen.schafkopf.app.ui.common.bockSwitchLabel
 import io.github.q0ochen.schafkopf.app.ui.common.labelRes
 import io.github.q0ochen.schafkopf.app.ui.navigation.Navigator
 import io.github.q0ochen.schafkopf.app.ui.theme.LocalExtraColors
 import io.github.q0ochen.schafkopf.domain.evening.BockOverride
 import io.github.q0ochen.schafkopf.domain.evening.Evening
-import io.github.q0ochen.schafkopf.app.ui.common.Money
 import io.github.q0ochen.schafkopf.domain.model.PlayerId
 import io.github.q0ochen.schafkopf.domain.rules.Announcement
 import io.github.q0ochen.schafkopf.domain.rules.GameType
@@ -69,6 +72,8 @@ fun GameFormScreen(eveningId: String, entryId: String?, navigator: Navigator) {
     val viewModel: GameFormViewModel = koinViewModel { parametersOf(eveningId, entryId.orEmpty()) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val evening = state.evening
+    // Wie in der Abendansicht: Beim Eintragen soll der Bildschirm nicht ausgehen (docs/ARCHITEKTUR.md, 4.5).
+    KeepScreenOn(enabled = state.keepScreenOn && evening?.isRunning == true)
 
     Scaffold(
         topBar = {
@@ -276,10 +281,11 @@ private fun FormContent(state: GameFormUiState, evening: Evening, viewModel: Gam
 
         if (rules.bock.enabled || state.bockExponent > 0) {
             ChoiceTile(
-                text = stringResource(R.string.form_bock),
+                // Überschneiden sich zwei Bockrunden, heißt der Schalter „Doppelbock (zählt vierfach)“.
+                text = bockSwitchLabel(state.bockExponent),
                 selected = state.bockExponent > 0,
                 supportingText = if (state.autoBockExponent > 0 && draft.bockOverride == BockOverride.AUTO) {
-                    stringResource(R.string.form_bock_hint_counter)
+                    bockSwitchHint(state.autoBockExponent)
                 } else {
                     null
                 },

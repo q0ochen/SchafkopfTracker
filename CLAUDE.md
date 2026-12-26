@@ -60,7 +60,9 @@ Welche Issues als Nächstes angegangen werden, ist mit dem Nutzer noch abzustimm
 - Rufspiel und Über Kreuz: Gewinner je +T, Verlierer je −T. Einzelspiel: Solist ±3T, Gegner je ∓T.
   Wahlweise Topf-Teilung T/3 (`PayoutCalculator`), Standard ist die Schafkopf-Regel.
 - Hausregel: Wer 6 Nixer hat, löst eine Bockrunde aus (Zähler belegt den Bock-Schalter vor; noch nicht bestätigt:
-  vier Spiele, erneutes Auslösen wird angehängt, Blatt wird zusammengeworfen).
+  vier Spiele, Blatt wird zusammengeworfen). Wird während einer Bockrunde wieder eine ausgelöst, gibt es Doppelbock
+  (vom Nutzer am 26.12.2026 gewünscht: „Doppelte Bockrunden müssen auch möglich sein“): Solange sich beide
+  überschneiden, zählt jedes Spiel vierfach.
 - Der Nutzer sagte am 14.11.2026 „Tarif wie bei Sauspiel“; der Prompt nennt Rufspiel 10 Cent. Es gilt der Prompt;
   `RuleSet.sauspiel()` (10-20-50) bleibt als wählbare Vorlage.
 
@@ -155,8 +157,8 @@ Dort gibt es den Werkzeug-Ordner nicht. Gebaut wird mit dem Gradle-Wrapper des P
   Golden-Test fehl, bis die Datei mit `-PgoldenWrite=true` neu erzeugt und der Port in `web/` angepasst ist
   (Befehle in `web/README.md`).
 - **Immer die Zahl der Tests ansehen** (`build/test-results/**/*.xml`), nicht nur „BUILD SUCCESSFUL“. Stand:
-  `domain` 729, `data` 296, `database` 24, `app` 255, Web 786 Unit-Tests (dazu 9, die nur mit echtem Server
-  laufen) und 64 Oberflächen-Tests je Playwright-Projekt, Server 578 pgTAP-Tests (die Workflows „Android“ und „Supabase“ prüfen Mindestzahlen). Der Build-Cache von Gradle ist
+  `domain` 733, `data` 296, `database` 24, `app` 263, Web 806 Unit-Tests (dazu 9, die nur mit echtem Server
+  laufen) und 67 Oberflächen-Tests je Playwright-Projekt, Server 578 pgTAP-Tests (die Workflows „Android“ und „Supabase“ prüfen Mindestzahlen). Der Build-Cache von Gradle ist
   bewusst aus (`gradle.properties`): Mit ihm ließ Kotlin nach einer Änderung an einer öffentlichen Schnittstelle
   stillschweigend die meisten Tests weg. Im Zweifel `--rerun-tasks` anhängen.
 - **Server der gemeinsamen Runde:** `supabase/tests/lokal/pruefen.sh` (mit `--installieren` holt es PostgreSQL, pgTAP
@@ -171,8 +173,9 @@ Dort gibt es den Werkzeug-Ordner nicht. Gebaut wird mit dem Gradle-Wrapper des P
 
 ## Stand am 15.11.2026 (spätabends, nach der ersten Cloud-Sitzung)
 
-`main` enthält alles bis Pull Request #28 („Abend teilen“ mit Vermögensverlauf, Statistik als Bild; am 21.11.2026
-abends zusammengeführt, siehe unten); davor #27 (gesammelter Release vom 21.11.2026: Rückpfeil, geplante Abende,
+`main` enthält alles bis Pull Request #29 (Runde an jedem Abend, Runden wechseln, eindeutige Rundennamen; am
+22.11.2026 morgens zusammengeführt, siehe unten); davor #28 („Abend teilen“ mit Vermögensverlauf, Statistik als Bild),
+#27 (gesammelter Release vom 21.11.2026: Rückpfeil, geplante Abende,
 Ortsvorschläge), #26 („Abend bearbeiten“) und #25 (gemeinsame Runde, am 20.11.2026 auf Wunsch des
 Nutzers angelegt, „Ja pull request anlegen“, und von ihm um 18:40 zusammengeführt). `entwicklung` ist noch auf dem älteren Stand.
 
@@ -398,8 +401,8 @@ liest sie beim Bauen der Testversion, sonst `app/supabase.properties`; Web als `
 Gut zu wissen für die nächste Sitzung:
 
 - Kostenlose Supabase-Projekte pausieren nach etwa 7 Tagen ohne Nutzung. Die Apps arbeiten dann ohne Abgleich weiter
-  („Server nicht erreichbar“) und holen alles nach, sobald das Projekt wieder läuft. Ein regelmäßiger Aufruf, der
-  das Pausieren verhindert, ist nicht gebaut (Entscheidung des Nutzers offen).
+  („Server nicht erreichbar“) und holen alles nach, sobald das Projekt wieder läuft. Dagegen gibt es seit dem
+  26.12.2026 den Workflow „Supabase-Wecker“ (siehe „Stand am 26.12.2026“).
 - Bekannte Grenze (Vertrag 8.6): Geht die Antwort auf ein Hochladen verloren und löscht ein anderes Gerät einen neu
   angelegten Eintrag vor dem nächsten Abgleich, taucht er einmal wieder auf.
 - In der Cloud-Umgebung gibt es kein laufendes Docker. Der Server lässt sich dort nur mit
@@ -605,8 +608,8 @@ irgendwo auftauchen“.
     Gleichnamige Runden durch Beitreten bleiben möglich; Listen und Auswahl nennen dann die Mitglieder
     (`my_rounds.member_names`).
   - Server: Migration `20261121200000_runde_auswahl.sql` (578 pgTAP-Tests, dazu ein Fall für zwei Geräte desselben
-    Kontos in `nebenlaeufig.sh`). **Wird erst mit „Supabase Deploy“ (von Hand, nach dem Release) auf dem echten
-    Server wirksam;** bis dahin fehlen nur die Mitgliedernamen, und die Namen prüft allein die App.
+    Kontos in `nebenlaeufig.sh`). Auf dem echten Server seit dem 22.11.2026 (Lauf 3 von „Supabase Deploy“, siehe
+    unten); Apps von vor Pull Request #29 übergehen `member_names` (`ignoreUnknownKeys`, supabase-js).
   - Kotlin: `domain.round.RoundNames` (`reusable`, `blocking`), `SwitchFrom`, `RoundConnection` (`switchDevice`,
     `clearDevice`), `RoundSync.syncThen`, `RoundCoordinator` (`rounds`, `roundsFailed`, `refreshRounds`,
     `prepareSwitch`), `ui/round/RoundSwitch.kt` (Auswahl, Rückfrage, „Einen Moment …“ über allem, `roundSelection`,
@@ -651,6 +654,108 @@ irgendwo auftauchen“.
   - Pull Request #29 nach `main` am 22.11.2026 auf Wunsch des Nutzers angelegt („Ja bitte pull request anlegen“):
     Runde an jedem Abend, Runden wechseln, eindeutige Namen, Server-Migration. Schließt kein Issue. Nach dem
     Zusammenführen muss der Nutzer „Supabase Deploy“ einmal starten (im Pull Request und im Bericht gesagt).
+  - Vom Nutzer am 22.11.2026 um 06:49 UTC zusammengeführt (`ff3ef56`). Läufe auf `main` grün (Android 68 samt
+    Installationstest, Web-App 42 auch mit WebKit, Supabase 25): Web-App neu auf GitHub Pages, Testversion 68
+    (`0.1.0-test.68`) im Release `testversion` und in der F-Droid-Paketquelle. Der Zweig
+    `claude/gracious-keller-48tcn0` ist danach auf `ff3ef56` vorgerückt (ohne Erzwingen).
+  - „Supabase Deploy“ war um 07:02 UTC noch nicht gestartet (letzter Lauf: 2 vom 20.11.2026). Der Nutzer wusste nicht,
+    wo er den Workflow startet („In Supabase?“): Er läuft auf GitHub. Deshalb immer den direkten Link nennen,
+    https://github.com/q0ochen/SchafkopfTracker/actions/workflows/supabase-deploy.yml, dort „Run workflow“, Zweig
+    `main`. Auf dem iPhone erscheint der Knopf eventuell erst mit „Desktop-Website anfordern“. Angeboten ist, dass
+    Claude den Lauf über die API startet, aber nur auf ausdrückliche Bitte („Starte du“), weil er den echten Server
+    ändert.
+  - Danach hat der Nutzer ihn selbst gestartet: Lauf 3 (07:05 UTC, Stand `ff3ef56`) grün. Der Probelauf nannte genau
+    `20261121200000_runde_auswahl.sql`, angewendet ohne Fehler. Damit ist alles aus Pull Request #29 in Betrieb.
+    Im Protokoll warnt die CLI (fest auf 2.122.1): „supabase db push will target the local database by default in
+    the next major version. Pass --linked“. Wer die CLI in `supabase-deploy.yml` auf v3 hebt, muss bei beiden
+    `db push` `--linked` ergänzen, sonst zielt der Deploy nicht mehr auf das echte Projekt.
+
+## Stand am 26.12.2026: Server eingeschlafen, Wecker, Bildschirm anlassen, Doppelbock
+
+Nachricht des Nutzers (26.12.2026): „Ich muss Supabase wieder aktivieren, weil wir gleich Schafkopf spielen wollen. Die
+App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am Repository nichts geändert (`main` auf
+`ff3ef56`, der Zweig auf den Notizen danach).
+
+- **Server:** Das kostenlose Supabase-Projekt war pausiert (siehe „Gut zu wissen“ beim 19.11.2026). Dem Nutzer gesagt:
+  supabase.com/dashboard → Projekt → „Restore project“, ein paar Minuten warten; bis dahin trägt nur einer ein (die
+  Apps holen den Abgleich nach).
+- **Wecker** (auf Wunsch des Nutzers, „Ja, bau den Wecker“): `.github/workflows/supabase-wecker.yml`, Beschreibung in
+  `supabase/README.md` („Wach halten“), für den Nutzer in `docs/EINRICHTUNG-RUNDE.md`, Schritt 7.
+  - Täglich um 03:41 UTC, nur auf `main` (geplante Workflows laufen nur dort), dazu von Hand und bei Änderungen der
+    Datei auf `claude/…`.
+  - Ablauf:
+    1. Zustand des Projekts über die Management-Schnittstelle lesen. Bei `INACTIVE` wecken (`…/restore`) und bis zu
+       15 Minuten auf `ACTIVE_HEALTHY` warten.
+    2. Eine echte Abfrage an die Datenbank über den Pooler (wie „Supabase-Diagnose“; Supabase nennt Anfragen an die
+       Datenbank als Nutzung, ob eine REST-Anfrage mit dem öffentlichen Schlüssel reicht, ist nicht dokumentiert),
+       dazu eine REST-Anfrage (erwartet 401, weil `anon` keine Rechte hat).
+    3. Auf `main` den eigenen Zeitplan bestätigen (`PUT …/enable`). Ob das die Abschaltung nach 60 Tagen ohne
+       Änderung am Repository verhindert, ist nicht dokumentiert.
+  - Ob das Access Token des Nutzers Projekte wecken darf, ist nicht geprüft; den Zustand darf es lesen. Darf es nicht
+    wecken, ist der Lauf rot, mit dem Hinweis auf „Restore project“.
+  - E-Mails bei roten geplanten Läufen schickt GitHub laut Doku an den, der den Zeitplan zuletzt geändert hat (nach
+    dem Zusammenführen vermutlich der Nutzer), nach einem Ab- und Wiedereinschalten an den, der eingeschaltet hat.
+    Ob das `PUT …/enable` des Workflows (als `github-actions`) das ändert, ist offen. Dass es den Zähler der 60 Tage
+    zurücksetzt, behauptet nur ein fremdes Werkzeug (gh-workflow-immortality).
+  - Ausgabe öffentlich: nur Zustand und HTTP-Codes, keine Werte und keine Daten der Runde. Wie in `android.yml` und
+    `web.yml` stehen Adresse und öffentlicher Schlüssel im Protokoll (öffentliche Variablen, kein Geheimnis).
+  - Lauf 1 (26.12.2026, Zweig, `d9ddde2`) grün: Zustand `ACTIVE_HEALTHY` (das Projekt lief also wieder),
+    Datenbank antwortet, Datenschnittstelle 401, Bestätigen des Zeitplans auf dem Zweig übersprungen.
+  - Geplant läuft er erst nach einem Pull Request nach `main`. Der Nutzer wollte ihn („Ja, Pull Request anlegen“):
+    Pull Request #30 vom 26.12.2026 mit dem Wecker und den Notizen seit dem 22.11.2026. Schließt kein Issue.
+    „Supabase“ 26 auf dem Zweig grün (Stand `d9ddde2`).
+- **Bildschirm anlassen** (Wunsch des Nutzers: „Mach bitte auch, dass der Bildschirm nicht mehr aus geht, wenn man in
+  der Abendansicht ist. Aber nur in der Abendansicht“). Vertrag `docs/ARCHITEKTUR.md`, 4.5.
+  - Gab es in beiden Apps schon seit dem 15.11.2026: Einstellung „Bildschirm anlassen“, ab Werk an, wirkt nur in der
+    Abendansicht eines laufenden Abends. Welches Gerät der Nutzer meinte, ist nicht gefragt.
+  - Vermutete Ursache, nicht auf einem iPhone geprüft: iOS lehnt die Sperre der Web-App ab oder löst sie still (WebKit-
+    Fehler 254545 vor iOS 18.4 in der App vom Home-Bildschirm, 255363 nach einem Wechsel zum Home-Bildschirm). Die
+    Web-App fragte bisher nur beim Öffnen und beim Wiederkommen, ohne zweiten Versuch.
+  - Jetzt (`web/src/platform/wakeLock.ts`): erneut anfordern beim Wiederkommen (`visibilitychange`, `pageshow`,
+    `focus`), bei jedem Antippen und jeder Taste, und nach Ablehnung oder stillem Lösen zweimal ohne Zutun (1 s, 5 s).
+    13 Unit-Tests, 2 Oberflächentests mit nachgestellter Wake Lock API (`stubWakeLock`). Gegenprobe: Mit der alten
+    Fassung scheitert der zweite Oberflächentest.
+  - Android unverändert (`View.keepScreenOn` in `BoardScreen`), dazu `KeepScreenOnTest` (3 Fälle). Der Hinweis unter
+    der Einstellung nennt in beiden Apps jetzt die Abendansicht.
+  - Kam mit in Pull Request #30, der noch offen war (Beschreibung ergänzt).
+- **Bierkopf: kein eigener Modus** (entschieden vom Nutzer am 26.12.2026, nach den fünf Fragen von Claude zu Paaren,
+  Strichen, Verdoppeln, Einsatz und gemischten Abenden): „Bierkopf musst du nicht einbauen. Das kann man einfach über
+  die Rundenoptionen einpflegen. passt also so“. Was er mit „Rundenoptionen“ meint, ist nicht gefragt (vermutlich das
+  Regelwerk). Naheliegend ist „Über Kreuz“: Dort spielen die Gegenübersitzenden zusammen, gewertet wie ein Rufspiel;
+  den Preis legt das Regelwerk fest.
+  - Was die Suche ergab, falls es wieder aufkommt (Wikipedia ist aus der Cloud-Umgebung nicht erreichbar,
+    `ENOTFOUND`, nicht erneut versuchen): vor allem in Franken verbreitet, besonders um Bamberg; vier Spieler in
+    festen Paaren über Kreuz; 20 Karten (ohne Siebener bis Neuner), der „lange Bierkopf“ mit 24; Trumpf immer Ober,
+    Unter, dann Herz; gezählt mit Strichen (Sieg 1, Schneider 2, Schwarz 3), etwa 21 Striche je „Bier“ oder „bis 15“.
+  - Kommt doch einmal ein neuer Spieltyp oder Abend-Modus: Abende liegen in der gemeinsamen Runde als Dokumente im
+    Format der Sicherung. Ältere Apps (ein Mitspieler hat noch nicht aktualisiert) dürfen solche Abende nicht falsch
+    lesen oder überschreiben. Vorher prüfen, wie das Dateiformat unbekannte Werte liest (Kotlin und Web), und ob
+    solche Abende dann sicher als unlesbar gelten (`RoundLink.unreadable`, Vertrag 8.4).
+- **Nächste Nachricht des Nutzers (26.12.2026, die Runde spielte gerade):** „auch beim spiel eintragen soll der
+  Bildschirm nicht ausgehen. Doppelte Bockrunden müssen auch möglich sein“. Ohne Rückfrage umgesetzt, beides kam mit
+  in Pull Request #30 (noch offen):
+  - **Bildschirm anlassen auch in „Spiel eintragen“** (und „Spiel ändern“), Vertrag 4.5. Android:
+    `GameFormViewModel` liest die Einstellung (`GameFormUiState.keepScreenOn`), `KeepScreenOn` in `GameFormScreen`.
+    Web: `useKeepScreenOn(evening)` (`web/src/ui/keepScreenOn.ts`) in beiden Bildschirmen; sie teilen sich eine
+    Sperre (`shareScreenLock`), die erst 1 s nach dem letzten Abmelden gelöst wird, damit der Wechsel zwischen
+    Abendansicht und Formular den Browser nicht jedes Mal neu fragt.
+  - **Doppelbock**, Vertrag Abschnitt 2 („Abend“) und 4.6 (Texte wörtlich). Gerechnet hat die App das schon immer
+    (`BockStacking.STACK`, in den Regeln „stapeln (×4)“), Vorgabe war aber „anhängen“. Jetzt ist `STACK` die
+    Vorgabe: `BockRules()`, beide Vorlagen und der Standardwert des Dateiformats (Kotlin und Web; die Regel „feste
+    Standardwerte = Vorlage Sauspiel“ bleibt). Neue Werte im Dateiformat gibt es nicht, ältere Apps rechnen also
+    gleich. Neu: `EveningState.bockOutlook` (`BockStretch`), Statuszeile „Doppelbock: noch 2 Spiele, danach Bock: 2
+    Spiele“, Schalter „Doppelbock (zählt vierfach)“ mit Hinweis, Hinweis im Dialog „Bockrunde auslösen“, wenn schon
+    eine läuft, in den Regeln „Doppelbock (×4)“ mit Erklärung (die drei Knöpfe stehen jetzt untereinander, weil
+    „Doppelbock“ sonst mitten im Wort umbrach). Ein von Hand nachgerechneter Abend in `HandCalculatedEveningTest`.
+  - **Wichtig:** Abende und die Vorlage der Runde, die schon gespeichert sind, behalten „anhängen“ (das Dateiformat
+    schreibt das Feld immer; die Vorlage gleicht `RoundSync.syncRules` ab, der Server gewinnt). Umstellen: im Abend
+    Menü → „Regeln dieses Abends“, für neue Abende Einstellungen → Regelwerk. Dem Nutzer gesagt.
+  - Doppelbock von Hand (ohne zwei überschneidende Bockrunden) gibt es nicht; der Schalter kennt nur an und aus.
+  - Nebenbei behoben: „Android“ auf GitHub scheiterte seit dem 12.12.2026 an `RoundScreenshotTest`: Der Test legt
+    einen Abend am 12.12.2026 an, der bis dahin geplant war und seitdem läuft (eine Karte mehr auf der Startseite).
+    Die erwarteten Zahlen sind angepasst.
+  - Nie `npx prettier` in `web/` laufen lassen: Das Projekt hat keine Einstellung dafür, und Prettier bricht ganze
+    Dateien auf 80 Zeichen um (Code hier: lange Zeilen, Lint prüft nur ESLint).
 
 ## Offene Entscheidungen (beim Nutzer bzw. Hauptentwickler)
 

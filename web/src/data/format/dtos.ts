@@ -150,12 +150,13 @@ const BOCK_RULES_SCHEMA: ClassSchema = {
     optional("enabled", BOOLEAN, () => true),
     optional("gamesPerTrigger", INT, () => 4),
     optional("factor", INT, () => 2),
-    optional("stacking", enumType(BOCK_STACKING), () => "append"),
+    // Wie Kotlin (`BockRulesDto`): Ein fehlendes Feld gilt seit dem 26.12.2026 als Doppelbock, wie in der Vorlage.
+    optional("stacking", enumType(BOCK_STACKING), () => "stack"),
     optional("thrownInConsumesBockGame", BOOLEAN, () => false),
   ],
 };
 
-const defaultBockRules = (): BockRulesDto => ({ enabled: true, gamesPerTrigger: 4, factor: 2, stacking: "append", thrownInConsumesBockGame: false });
+const defaultBockRules = (): BockRulesDto => ({ enabled: true, gamesPerTrigger: 4, factor: 2, stacking: "stack", thrownInConsumesBockGame: false });
 
 export interface RuleSetDto {
   readonly name: string;
@@ -400,7 +401,7 @@ export function standardRules(): RuleSet {
     toutFactor: 2,
     sieFactor: 2,
     sieLaufende: 8,
-    bock: { enabled: true, gamesPerTrigger: 4, factor: 2, stacking: "APPEND", thrownInConsumesBockGame: false },
+    bock: { enabled: true, gamesPerTrigger: 4, factor: 2, stacking: "STACK", thrownInConsumesBockGame: false },
     dealerAdvancesAfterThrowIn: true,
     displayAsMoney: true,
     payoutRule: "SCHAFKOPF",

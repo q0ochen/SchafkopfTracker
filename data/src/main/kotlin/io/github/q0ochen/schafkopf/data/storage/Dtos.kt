@@ -113,13 +113,17 @@ internal data class PlayersFileDto(
     @SerialName("players") val players: List<PlayerDto> = emptyList(),
 )
 
-/** Die Hausregel Bockrunde. */
+/**
+ * Die Hausregel Bockrunde. Die Standardwerte gelten nur für Felder, die in einer Datei fehlen (geschrieben werden immer
+ * alle), und entsprechen der Vorlage Sauspiel: seit dem 26.12.2026 mit Doppelbock (`stack`). Bis dahin stand hier
+ * `append`; keine von einer App geschriebene Datei lässt das Feld weg.
+ */
 @Serializable
 internal data class BockRulesDto(
     @SerialName("enabled") val enabled: Boolean = true,
     @SerialName("gamesPerTrigger") val gamesPerTrigger: Int = 4,
     @SerialName("factor") val factor: Int = 2,
-    @SerialName("stacking") val stacking: BockStackingDto = BockStackingDto.APPEND,
+    @SerialName("stacking") val stacking: BockStackingDto = BockStackingDto.STACK,
     @SerialName("thrownInConsumesBockGame") val thrownInConsumesBockGame: Boolean = false,
 )
 

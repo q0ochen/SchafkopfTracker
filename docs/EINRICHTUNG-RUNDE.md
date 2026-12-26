@@ -169,11 +169,14 @@ vorher und bietet eine Sicherung an).
 ## 7. Vor jedem Spielabend
 
 Supabase **pausiert kostenlose Projekte nach etwa einer Woche ohne Nutzung** und schickt vorher eine E-Mail. Die
-Daten bleiben erhalten. Spielt ihr seltener als einmal pro Woche, ist das Projekt am Spielabend wahrscheinlich
-pausiert.
+Daten bleiben erhalten. Dagegen gibt es den **Wecker** (Workflow „Supabase-Wecker“): Er fragt den Server jeden Tag
+einmal an, damit er nicht einschläft. Ist das Projekt doch einmal pausiert, versucht er, es selbst zu wecken. Klappt
+etwas nicht, ist sein Lauf rot, und die Meldung darin sagt, was zu tun ist.
 
-- **Am Tag vorher** im Supabase-Dashboard nachsehen. Steht dort „paused“: **Restore project** und ein paar Minuten
-  warten.
+- **Am Tag vorher** unter **Actions → „Supabase-Wecker“** nachsehen, ob der letzte Lauf grün ist. Ist er rot, im
+  Supabase-Dashboard nachsehen. Steht dort „paused“: **Restore project** und ein paar Minuten warten.
+- Steht bei „Supabase-Wecker“, dass der Workflow abgeschaltet ist (GitHub tut das nach 60 Tagen ohne Änderung am
+  Repository): **Enable workflow** drücken.
 - Vergessen? Kein Problem: Die Apps funktionieren ohne Server weiter. In der App steht dann „Server nicht
   erreichbar“. Sobald das Projekt wieder läuft, gleichen sich alle Handys von selbst ab. Bis dahin sollte nur
   **einer** eintragen, sonst stehen Spiele hinterher doppelt da.
