@@ -699,7 +699,9 @@ App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am R
     `web.yml` stehen Adresse und öffentlicher Schlüssel im Protokoll (öffentliche Variablen, kein Geheimnis).
   - Lauf 1 (26.12.2026, Zweig, `d9ddde2`) grün: Zustand `ACTIVE_HEALTHY` (das Projekt lief also wieder),
     Datenbank antwortet, Datenschnittstelle 401, Bestätigen des Zeitplans auf dem Zweig übersprungen.
-  - Geplant läuft er erst nach einem Pull Request nach `main`.
+  - Geplant läuft er erst nach einem Pull Request nach `main`. Der Nutzer wollte ihn („Ja, Pull Request anlegen“):
+    Pull Request #30 vom 26.12.2026 mit dem Wecker und den Notizen seit dem 22.11.2026. Schließt kein Issue.
+    „Supabase“ 26 auf dem Zweig grün (Stand `d9ddde2`).
 - **Bierkopf, was die Suche ergab** (nur Suchergebnisse; Wikipedia ist aus der Cloud-Umgebung nicht erreichbar,
   `ENOTFOUND`, nicht erneut versuchen):
   - Vor allem in Franken verbreitet, besonders um Bamberg.
