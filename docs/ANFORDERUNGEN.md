@@ -154,6 +154,7 @@ Web-App teilt Bilder seitdem auch (über das Teilen-Menü des iPhones), ebenso d
   Vorgabe, „anhängen“ und „ignorieren“ bleiben in den Regeln wählbar (`docs/ARCHITEKTUR.md`, 4.6).
 - Der Bildschirm bleibt an, solange die Abendansicht oder „Spiel eintragen“ eines laufenden Abends offen ist
   (26.12.2026; abschaltbar in den Einstellungen, `docs/ARCHITEKTUR.md`, 4.5).
+- Kein eigener Bierkopf-Modus (26.12.2026): „Das kann man einfach über die Rundenoptionen einpflegen.“
 
 ## Offene Entscheidungen
 

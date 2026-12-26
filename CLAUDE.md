@@ -670,7 +670,7 @@ irgendwo auftauchen“.
     the next major version. Pass --linked“. Wer die CLI in `supabase-deploy.yml` auf v3 hebt, muss bei beiden
     `db push` `--linked` ergänzen, sonst zielt der Deploy nicht mehr auf das echte Projekt.
 
-## Stand am 26.12.2026: Server eingeschlafen, Wunsch „Bierkopf-Modus“
+## Stand am 26.12.2026: Server eingeschlafen, Wecker, Bildschirm anlassen, Doppelbock
 
 Nachricht des Nutzers (26.12.2026): „Ich muss Supabase wieder aktivieren, weil wir gleich Schafkopf spielen wollen. Die
 App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am Repository nichts geändert (`main` auf
@@ -718,30 +718,19 @@ App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am R
   - Android unverändert (`View.keepScreenOn` in `BoardScreen`), dazu `KeepScreenOnTest` (3 Fälle). Der Hinweis unter
     der Einstellung nennt in beiden Apps jetzt die Abendansicht.
   - Kam mit in Pull Request #30, der noch offen war (Beschreibung ergänzt).
-- **Bierkopf, was die Suche ergab** (nur Suchergebnisse; Wikipedia ist aus der Cloud-Umgebung nicht erreichbar,
-  `ENOTFOUND`, nicht erneut versuchen):
-  - Vor allem in Franken verbreitet, besonders um Bamberg.
-  - Vier Spieler in festen Paaren, die Gegenübersitzenden spielen zusammen.
-  - Schafkopfblatt ohne Siebener, Achter und Neuner, also 20 Karten; der „lange Bierkopf“ behält die Neuner
-    (24 Karten). Augen wie beim Schafkopf: 120, Sieg ab 61.
-  - Trumpf immer gleich: vier Ober, vier Unter, dann die übrigen Herz.
-  - Gezählt wird mit Strichen, zum Beispiel auf dem Bierdeckel. Die Gewinner streichen 1 Strich weg, bei Schneider
-    2 und bei Schwarz 3. Eine Quelle nennt 21 Striche je „Bier“; der Einsatz lässt sich erhöhen. Andernorts gilt
-    „bis 15 Punkte“, und das Verliererpaar zahlt die Maß.
-  - Wie es diese Runde hält, ist offen.
-- **Gefragt (26.12.2026), Antworten hier nachtragen:**
-  1. Spielen immer die Gegenübersitzenden zusammen, den ganzen Abend?
-  2. Wie viele Striche hat ein Bier, und wie viele gibt es für Sieg, Schneider und Schwarz?
-  3. Gibt es Verdoppeln oder Soli?
-  4. Worum geht es: Das Verliererpaar zahlt ein Bier, oder Geld, und wie viel?
-  5. Gibt es an einem Abend beides durcheinander?
-- **Notlösung bis dahin:** Spielen sie Bierkopf um Geld, lässt sich jedes Spiel als „Über Kreuz“ eintragen. Dort
-  spielen die Gegenübersitzenden zusammen, gewertet wie ein Rufspiel: einen aus dem Paar antippen, dann
-  „Gewonnen“ oder „Verloren“.
-- **Für den Entwurf merken:** Abende liegen in der gemeinsamen Runde als Dokumente im Format der Sicherung. Ein
-  neuer Spieltyp oder Abend-Modus darf ältere Apps (ein Mitspieler hat noch nicht aktualisiert) nicht dazu bringen,
-  den Abend falsch zu lesen oder zu überschreiben. Vorher prüfen, wie das Dateiformat unbekannte Werte liest
-  (Kotlin und Web), und ob solche Abende dann sicher als unlesbar gelten (`RoundLink.unreadable`, Vertrag 8.4).
+- **Bierkopf: kein eigener Modus** (entschieden vom Nutzer am 26.12.2026, nach den fünf Fragen von Claude zu Paaren,
+  Strichen, Verdoppeln, Einsatz und gemischten Abenden): „Bierkopf musst du nicht einbauen. Das kann man einfach über
+  die Rundenoptionen einpflegen. passt also so“. Was er mit „Rundenoptionen“ meint, ist nicht gefragt (vermutlich das
+  Regelwerk). Naheliegend ist „Über Kreuz“: Dort spielen die Gegenübersitzenden zusammen, gewertet wie ein Rufspiel;
+  den Preis legt das Regelwerk fest.
+  - Was die Suche ergab, falls es wieder aufkommt (Wikipedia ist aus der Cloud-Umgebung nicht erreichbar,
+    `ENOTFOUND`, nicht erneut versuchen): vor allem in Franken verbreitet, besonders um Bamberg; vier Spieler in
+    festen Paaren über Kreuz; 20 Karten (ohne Siebener bis Neuner), der „lange Bierkopf“ mit 24; Trumpf immer Ober,
+    Unter, dann Herz; gezählt mit Strichen (Sieg 1, Schneider 2, Schwarz 3), etwa 21 Striche je „Bier“ oder „bis 15“.
+  - Kommt doch einmal ein neuer Spieltyp oder Abend-Modus: Abende liegen in der gemeinsamen Runde als Dokumente im
+    Format der Sicherung. Ältere Apps (ein Mitspieler hat noch nicht aktualisiert) dürfen solche Abende nicht falsch
+    lesen oder überschreiben. Vorher prüfen, wie das Dateiformat unbekannte Werte liest (Kotlin und Web), und ob
+    solche Abende dann sicher als unlesbar gelten (`RoundLink.unreadable`, Vertrag 8.4).
 - **Nächste Nachricht des Nutzers (26.12.2026, die Runde spielte gerade):** „auch beim spiel eintragen soll der
   Bildschirm nicht ausgehen. Doppelte Bockrunden müssen auch möglich sein“. Ohne Rückfrage umgesetzt, beides kam mit
   in Pull Request #30 (noch offen):
