@@ -3,7 +3,7 @@
  * Texte teilen, dauerhaften Speicher erbitten, Art des Geräts erkennen.
  */
 
-import { holdScreenWakeLock } from "./wakeLock";
+import { holdScreenWakeLock, shareScreenLock } from "./wakeLock";
 
 export type ShareOutcome = "shared" | "copied" | "downloaded" | "cancelled" | "failed";
 
@@ -42,7 +42,8 @@ export interface Platform {
   standalone(): boolean;
   /**
    * Lässt den Bildschirm an, soweit der Browser das erlaubt, und fordert die Sperre nach einer Ablehnung wieder an
-   * (siehe `wakeLock.ts`). Gibt eine Funktion zum Freigeben zurück.
+   * (siehe `wakeLock.ts`). Gibt eine Funktion zum Freigeben zurück. Mehrere Bildschirme teilen sich eine Sperre; nach
+   * der letzten Freigabe gilt sie noch kurz, damit der nächste Bildschirm sie übernehmen kann.
    */
   keepScreenOn(): () => void;
   /** Datei weitergeben: am iPhone über „Teilen“ (zum Beispiel „In Dateien sichern“), sonst als Download. */
@@ -78,6 +79,20 @@ function isAbort(error: unknown): boolean {
 export function browserPlatform(win: Window = window): Platform {
   const nav = win.navigator;
   const doc = win.document;
+  const timers = {
+    setTimeout: (callback: () => void, delayMs: number) => win.setTimeout(callback, delayMs),
+    clearTimeout: (handle: unknown) => win.clearTimeout(handle as number),
+  };
+  const keepScreenOn = shareScreenLock(
+    () =>
+      holdScreenWakeLock({
+        document: doc,
+        window: win,
+        wakeLock: "wakeLock" in nav && nav.wakeLock ? nav.wakeLock : undefined,
+        ...timers,
+      }),
+    timers,
+  );
 
   function download(file: File): void {
     const url = URL.createObjectURL(file);
@@ -101,13 +116,7 @@ export function browserPlatform(win: Window = window): Platform {
     },
 
     keepScreenOn() {
-      return holdScreenWakeLock({
-        document: doc,
-        window: win,
-        wakeLock: "wakeLock" in nav && nav.wakeLock ? nav.wakeLock : undefined,
-        setTimeout: (callback, delayMs) => win.setTimeout(callback, delayMs),
-        clearTimeout: (handle) => win.clearTimeout(handle as number),
-      });
+      return keepScreenOn();
     },
 
     async saveFile(file) {

@@ -233,7 +233,7 @@ class EveningCalculatorRobustnessTest {
     fun `unsinnig lange Bockrunde - der Zaehler laeuft beim Anhaengen nicht ins Negative`() {
         // Zweimal sechs Nixer mit einer Bockrunde von 2 147 483 647 Spielen. Vor der Korrektur ergab die Summe −2:
         // Der Zähler war negativ und die Bockrunde nach einem einzigen Spiel vorbei.
-        val rules = standard.copy(bock = standard.bock.copy(gamesPerTrigger = Int.MAX_VALUE))
+        val rules = standard.copy(bock = standard.bock.copy(gamesPerTrigger = Int.MAX_VALUE, stacking = BockStacking.APPEND))
         val triggers = listOf(sixNixer(thrownIn = false), sixNixer(thrownIn = false))
         assertEquals(Int.MAX_VALUE, EveningCalculator.compute(evening(triggers, rules = rules)).bockGamesRemaining)
 

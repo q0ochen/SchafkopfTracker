@@ -9,10 +9,12 @@ import type { PlayerId } from "../../core/model";
 import { DuplicateCheck } from "../../core/round/DuplicateCheck";
 import { dealerHint } from "../../round/texts";
 import { addBockTrigger, addThrownIn, removeLast, restore, type RemovedEntry } from "../board";
+import { bockOutlookText, bockTriggerNote } from "../bockTexts";
 import { Amount, Dialog, MoreMenu, PlayerName, Snackbar, TopBar } from "../components";
 import { useAppState, useColors, useNames, useRoundState, useServices } from "../context";
 import { entryText } from "../entryText";
 import { formatAmount, formatDate, formatShortDate, plural } from "../format";
+import { useKeepScreenOn } from "../keepScreenOn";
 import { RoundStatusButton } from "../round";
 
 /** So lange bleibt „Wiederherstellen“ sichtbar (wie die lange Meldung der Android-App). */
@@ -34,9 +36,8 @@ function PlayerHeader({
   if (running) {
     parts.push(`Spiel ${computed.gamesPlayed + 1}`);
     parts.push(`Geber: ${names.get(computed.nextDealer) ?? "?"}`);
-    if (computed.bockGamesRemaining > 0) {
-      parts.push(`Bock: noch ${plural(computed.bockGamesRemaining, "Spiel", "Spiele")}`);
-    }
+    const bock = bockOutlookText(computed.bockOutlook);
+    if (bock !== null) parts.push(bock);
   } else {
     parts.push("Dieser Abend ist beendet.");
     parts.push(plural(computed.gamesPlayed, "Spiel", "Spiele"));
@@ -122,11 +123,14 @@ function EntryRow({
 /** Fragt, wer die 6 Nixer hatte und ob das Blatt zusammengeworfen wurde. */
 function BockDialog({
   seating,
+  note,
   names,
   onCancel,
   onConfirm,
 }: {
   seating: readonly PlayerId[];
+  /** Läuft schon eine Bockrunde: was nach den Regeln dieses Abends mit der neuen passiert. */
+  note: string | null;
   names: ReadonlyMap<string, string>;
   onCancel: () => void;
   onConfirm: (player: PlayerId | null, handThrownIn: boolean) => void;
@@ -149,6 +153,7 @@ function BockDialog({
         </>
       }
     >
+      {note !== null ? <p class="hint">{note}</p> : null}
       <fieldset class="plain-fieldset">
         <legend class="section-heading">Wer hatte die 6 Nixer?</legend>
         {candidates.map((candidate) => (
@@ -167,8 +172,8 @@ function BockDialog({
 }
 
 export function BoardScreen({ eveningId }: { eveningId: string }) {
-  const { store, router, platform } = useServices();
-  const { evenings, settings } = useAppState();
+  const { store, router } = useServices();
+  const { evenings } = useAppState();
   const names = useNames();
   const colors = useColors();
   const round = useRoundState();
@@ -185,10 +190,7 @@ export function BoardScreen({ eveningId }: { eveningId: string }) {
   const resultCount = computed?.results.length ?? 0;
 
   // Bildschirm anlassen, solange der Abend läuft (Einstellung „Bildschirm anlassen“).
-  useEffect(() => {
-    if (!running || !settings.keepScreenOn) return;
-    return platform.keepScreenOn();
-  }, [running, settings.keepScreenOn, platform]);
+  useKeepScreenOn(evening);
 
   // Beim Öffnen und nach jedem neuen Eintrag ans Ende der Liste springen (wie in der Android-App).
   useEffect(() => {
@@ -374,6 +376,7 @@ export function BoardScreen({ eveningId }: { eveningId: string }) {
       {bockDialog ? (
         <BockDialog
           seating={evening.seating}
+          note={computed ? bockTriggerNote(evening.rules.bock.stacking, computed.nextBockExponent) : null}
           names={names}
           onCancel={() => setBockDialog(false)}
           onConfirm={(player, handThrownIn) => {

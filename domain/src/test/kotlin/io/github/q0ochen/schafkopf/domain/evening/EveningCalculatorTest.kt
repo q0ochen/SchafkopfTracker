@@ -3,6 +3,7 @@ package io.github.q0ochen.schafkopf.domain.evening
 import io.github.q0ochen.schafkopf.domain.model.EntryId
 import io.github.q0ochen.schafkopf.domain.model.EveningId
 import io.github.q0ochen.schafkopf.domain.model.PlayerId
+import io.github.q0ochen.schafkopf.domain.rules.BockRules
 import io.github.q0ochen.schafkopf.domain.rules.BockStacking
 import io.github.q0ochen.schafkopf.domain.rules.GameType
 import io.github.q0ochen.schafkopf.domain.rules.KontraLevel
@@ -118,10 +119,49 @@ class EveningCalculatorTest {
 
     @Test
     fun `anhaengen - eine zweite Bockrunde verlaengert auf acht Spiele`() {
+        val rules = RuleSet.sauspiel().let { it.copy(bock = it.bock.copy(stacking = BockStacking.APPEND)) }
         val state = EveningCalculator.compute(
-            evening(bockTrigger(), rufspiel(), rufspiel(), bockTrigger(), *Array(7) { rufspiel() }),
+            evening(bockTrigger(), rufspiel(), rufspiel(), bockTrigger(), *Array(7) { rufspiel() }, rules = rules),
         )
         assertEquals(listOf(40, 40, 40, 40, 40, 40, 40, 40, 20), valuesOfA(state))
+    }
+
+    @Test
+    fun `beide Vorlagen rechnen mit Doppelbock`() {
+        assertEquals(BockStacking.STACK, RuleSet.standard().bock.stacking)
+        assertEquals(BockStacking.STACK, RuleSet.sauspiel().bock.stacking)
+        assertEquals(BockStacking.STACK, BockRules().stacking)
+    }
+
+    @Test
+    fun `der Ausblick zeigt Doppelbock und danach einfachen Bock`() {
+        // Zweite Bockrunde nach zwei Bockspielen: zwei Spiele Doppelbock, danach zwei Spiele Bock.
+        val overlap = EveningCalculator.compute(evening(bockTrigger(), rufspiel(), rufspiel(), bockTrigger()))
+        assertEquals(listOf(BockStretch(exponent = 2, games = 2), BockStretch(exponent = 1, games = 2)), overlap.bockOutlook)
+        assertEquals(2, overlap.nextBockExponent)
+        assertEquals(4, overlap.bockGamesRemaining)
+
+        val oneLater = EveningCalculator.compute(evening(bockTrigger(), rufspiel(), rufspiel(), bockTrigger(), rufspiel()))
+        assertEquals(listOf(BockStretch(2, 1), BockStretch(1, 2)), oneLater.bockOutlook)
+
+        // Zwei auf einmal (zwei Spieler mit 6 Nixern): vier Spiele Doppelbock, kein leeres Stück dazwischen.
+        val together = EveningCalculator.compute(evening(bockTrigger(), bockTrigger()))
+        assertEquals(listOf(BockStretch(2, 4)), together.bockOutlook)
+
+        // Drei überlagert: erst achtfach, dann vierfach, dann doppelt.
+        val three = EveningCalculator.compute(
+            evening(bockTrigger(), rufspiel(), rufspiel(), bockTrigger(), rufspiel(), bockTrigger()),
+        )
+        assertEquals(listOf(BockStretch(3, 1), BockStretch(2, 2), BockStretch(1, 1)), three.bockOutlook)
+        assertEquals(three.bockGamesRemaining, three.bockOutlook.sumOf { it.games })
+    }
+
+    @Test
+    fun `ohne laufende Bockrunde ist der Ausblick leer, angehaengte Runden ergeben ein Stueck`() {
+        assertEquals(emptyList<BockStretch>(), EveningCalculator.compute(evening(rufspiel())).bockOutlook)
+        val rules = RuleSet.sauspiel().let { it.copy(bock = it.bock.copy(stacking = BockStacking.APPEND)) }
+        val appended = EveningCalculator.compute(evening(bockTrigger(), rufspiel(), bockTrigger(), rules = rules))
+        assertEquals(listOf(BockStretch(1, 7)), appended.bockOutlook)
     }
 
     @Test

@@ -73,7 +73,7 @@ class StorageCodecTest {
             "enabled": true,
             "gamesPerTrigger": 4,
             "factor": 2,
-            "stacking": "append",
+            "stacking": "stack",
             "thrownInConsumesBockGame": false
           },
           "dealerAdvancesAfterThrowIn": true,

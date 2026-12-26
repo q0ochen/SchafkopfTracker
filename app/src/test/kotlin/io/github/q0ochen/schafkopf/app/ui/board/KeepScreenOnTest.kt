@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import io.github.q0ochen.schafkopf.app.TestSchafkopfApp
 import io.github.q0ochen.schafkopf.app.ui.TestEvenings
+import io.github.q0ochen.schafkopf.app.ui.editevening.EditEveningScreen
 import io.github.q0ochen.schafkopf.app.ui.gameform.GameFormScreen
 import io.github.q0ochen.schafkopf.app.ui.navigation.Navigator
 import io.github.q0ochen.schafkopf.app.ui.theme.SchafkopfTheme
@@ -33,8 +34,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * „Bildschirm anlassen“: Nur in der Abendansicht eines laufenden Abends geht der Bildschirm nicht aus
- * (docs/ARCHITEKTUR.md, 4.5), auf allen anderen Bildschirmen gilt die Einstellung des Handys.
+ * „Bildschirm anlassen“: Nur in der Abendansicht und in „Spiel eintragen“ eines laufenden Abends geht der Bildschirm
+ * nicht aus (docs/ARCHITEKTUR.md, 4.5), auf allen anderen Bildschirmen gilt die Einstellung des Handys.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = TestSchafkopfApp::class)
@@ -45,8 +46,10 @@ class KeepScreenOnTest {
 
     private val app: TestSchafkopfApp get() = ApplicationProvider.getApplicationContext()
 
-    /** Abendansicht oder Formular „Spiel eintragen“, wie beim Wechsel über die Navigation. */
-    private var onBoard by mutableStateOf(true)
+    /** Die Bildschirme, zwischen denen der Test wechselt wie die Navigation. */
+    private enum class Shown { BOARD, FORM, EDIT }
+
+    private var shown by mutableStateOf(Shown.BOARD)
 
     /** Die Ansicht, an der Android „Bildschirm anlassen“ festmacht. */
     private lateinit var view: View
@@ -66,7 +69,11 @@ class KeepScreenOnTest {
             view = LocalView.current
             SchafkopfTheme(ThemeMode.DARK) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    if (onBoard) BoardScreen("abend-1", Navigator()) else GameFormScreen("abend-1", null, Navigator())
+                    when (shown) {
+                        Shown.BOARD -> BoardScreen("abend-1", Navigator())
+                        Shown.FORM -> GameFormScreen("abend-1", null, Navigator())
+                        Shown.EDIT -> EditEveningScreen("abend-1", Navigator())
+                    }
                 }
             }
         }
@@ -76,33 +83,43 @@ class KeepScreenOnTest {
         compose.waitForIdle()
     }
 
+    /** Wechselt den Bildschirm und wartet, bis er seine Daten hat. */
+    private fun open(screen: Shown, loadedText: String) {
+        compose.runOnIdle { shown = screen }
+        compose.waitForText(loadedText)
+        compose.waitForIdle()
+    }
+
     @Test
-    fun `in der Abendansicht eines laufenden Abends bleibt der Bildschirm an und sonst nicht`() {
+    fun `in der Abendansicht und beim Eintragen eines laufenden Abends bleibt der Bildschirm an`() {
         showBoard()
         assertTrue("In der Abendansicht muss der Bildschirm anbleiben", view.keepScreenOn)
 
-        // Zum Formular „Spiel eintragen“: Dort gilt wieder die Einstellung des Handys.
-        compose.runOnIdle { onBoard = false }
-        compose.waitForText("Wer spielt?")
-        compose.waitForIdle()
-        assertFalse("Außerhalb der Abendansicht darf der Bildschirm ausgehen", view.keepScreenOn)
+        // Im Formular „Spiel eintragen“ ebenso (Wunsch des Nutzers vom 26.12.2026).
+        open(Shown.FORM, "Wer spielt?")
+        assertTrue("Beim Eintragen muss der Bildschirm anbleiben", view.keepScreenOn)
 
-        // Zurück in der Abendansicht bleibt er wieder an.
-        compose.runOnIdle { onBoard = true }
-        compose.waitForText("Spiel eintragen")
-        compose.waitForIdle()
-        assertTrue("Zurück in der Abendansicht muss der Bildschirm wieder anbleiben", view.keepScreenOn)
+        open(Shown.BOARD, "Spiel eintragen")
+        assertTrue("Zurück in der Abendansicht muss der Bildschirm anbleiben", view.keepScreenOn)
+
+        // Auf anderen Bildschirmen, etwa „Abend bearbeiten“, gilt wieder die Einstellung des Handys.
+        open(Shown.EDIT, "Datum")
+        assertFalse("Außerhalb von Abendansicht und Formular darf der Bildschirm ausgehen", view.keepScreenOn)
     }
 
     @Test
     fun `bei einem beendeten Abend darf der Bildschirm ausgehen`() {
         showBoard(finished = true)
         assertFalse(view.keepScreenOn)
+        open(Shown.FORM, "Wer spielt?")
+        assertFalse(view.keepScreenOn)
     }
 
     @Test
     fun `ohne die Einstellung Bildschirm anlassen darf der Bildschirm ausgehen`() {
         showBoard(keepScreenOn = false)
+        assertFalse(view.keepScreenOn)
+        open(Shown.FORM, "Wer spielt?")
         assertFalse(view.keepScreenOn)
     }
 }

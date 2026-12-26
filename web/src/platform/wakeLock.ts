@@ -136,3 +136,52 @@ export function holdScreenWakeLock(env: WakeLockEnvironment): () => void {
     }
   };
 }
+
+/**
+ * So lange gilt eine Sperre nach der letzten Freigabe noch. Beim Wechsel von der Abendansicht zu „Spiel eintragen“ und
+ * zurück gibt der alte Bildschirm frei, bevor der neue anfordert; in dieser Zeit übernimmt der neue die Sperre, statt
+ * sie neu anzufordern (was am iPhone scheitern kann).
+ */
+export const HANDOVER_MS = 1_000;
+
+/**
+ * Teilt eine Sperre zwischen Bildschirmen. Die erste Anforderung ruft `start`, die letzte Freigabe beendet die Sperre
+ * erst nach `handoverMs`; fordert bis dahin ein anderer Bildschirm an, läuft dieselbe Sperre weiter. Jede Freigabe
+ * zählt nur einmal.
+ */
+export function shareScreenLock(
+  start: () => () => void,
+  timers: Pick<WakeLockEnvironment, "setTimeout" | "clearTimeout">,
+  handoverMs: number = HANDOVER_MS,
+): () => () => void {
+  let holders = 0;
+  let stop: (() => void) | null = null;
+  let pending: unknown = null;
+
+  function cancelPending(): void {
+    if (pending === null) return;
+    timers.clearTimeout(pending);
+    pending = null;
+  }
+
+  return () => {
+    holders += 1;
+    cancelPending();
+    if (stop === null) stop = start();
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      holders -= 1;
+      if (holders > 0) return;
+      cancelPending();
+      pending = timers.setTimeout(() => {
+        pending = null;
+        if (holders > 0 || stop === null) return;
+        const end = stop;
+        stop = null;
+        end();
+      }, handoverMs);
+    };
+  };
+}

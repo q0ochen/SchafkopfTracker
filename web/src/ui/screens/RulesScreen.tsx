@@ -8,7 +8,7 @@ import { BOCK_STACKINGS, GAME_TYPES, PAYOUT_RULES } from "../../core/model";
 import { isSolo, laufendeMax, laufendeMin, price, RuleSets } from "../../core/rules/RuleSet";
 import { ChoiceRow, ChoiceTile, Hint, SectionHeading, StepperRow, SwitchRow, TopBar } from "../components";
 import { useAppState, useServices } from "../context";
-import { BOCK_STACKING_LABELS, GAME_TYPE_LABELS, PAYOUT_HINTS, PAYOUT_LABELS } from "../format";
+import { BOCK_STACKING_HINTS, BOCK_STACKING_LABELS, GAME_TYPE_LABELS, PAYOUT_HINTS, PAYOUT_LABELS } from "../format";
 
 const MAX_RULES_NAME_LENGTH = 40;
 const MAX_CENT_DIGITS = 5;
@@ -194,7 +194,10 @@ function RulesEditor({ rules, isTemplate, onChange }: { rules: RuleSet; isTempla
             selected={rules.bock.stacking}
             label={(stacking) => BOCK_STACKING_LABELS[stacking]}
             onSelect={(stacking) => onChange((it) => ({ ...it, bock: { ...it.bock, stacking } }))}
+            // Untereinander: „Doppelbock (×4)“ bräche nebeneinander auf schmalen Handys mitten im Wort um.
+            columns={1}
           />
+          <Hint>{BOCK_STACKING_HINTS[rules.bock.stacking]}</Hint>
           <SwitchRow
             label="Zusammengeworfenes Blatt verbraucht ein Bockspiel"
             checked={rules.bock.thrownInConsumesBockGame}

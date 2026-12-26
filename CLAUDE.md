@@ -60,7 +60,9 @@ Welche Issues als Nächstes angegangen werden, ist mit dem Nutzer noch abzustimm
 - Rufspiel und Über Kreuz: Gewinner je +T, Verlierer je −T. Einzelspiel: Solist ±3T, Gegner je ∓T.
   Wahlweise Topf-Teilung T/3 (`PayoutCalculator`), Standard ist die Schafkopf-Regel.
 - Hausregel: Wer 6 Nixer hat, löst eine Bockrunde aus (Zähler belegt den Bock-Schalter vor; noch nicht bestätigt:
-  vier Spiele, erneutes Auslösen wird angehängt, Blatt wird zusammengeworfen).
+  vier Spiele, Blatt wird zusammengeworfen). Wird während einer Bockrunde wieder eine ausgelöst, gibt es Doppelbock
+  (vom Nutzer am 26.12.2026 gewünscht: „Doppelte Bockrunden müssen auch möglich sein“): Solange sich beide
+  überschneiden, zählt jedes Spiel vierfach.
 - Der Nutzer sagte am 14.11.2026 „Tarif wie bei Sauspiel“; der Prompt nennt Rufspiel 10 Cent. Es gilt der Prompt;
   `RuleSet.sauspiel()` (10-20-50) bleibt als wählbare Vorlage.
 
@@ -155,8 +157,8 @@ Dort gibt es den Werkzeug-Ordner nicht. Gebaut wird mit dem Gradle-Wrapper des P
   Golden-Test fehl, bis die Datei mit `-PgoldenWrite=true` neu erzeugt und der Port in `web/` angepasst ist
   (Befehle in `web/README.md`).
 - **Immer die Zahl der Tests ansehen** (`build/test-results/**/*.xml`), nicht nur „BUILD SUCCESSFUL“. Stand:
-  `domain` 729, `data` 296, `database` 24, `app` 258, Web 799 Unit-Tests (dazu 9, die nur mit echtem Server
-  laufen) und 66 Oberflächen-Tests je Playwright-Projekt, Server 578 pgTAP-Tests (die Workflows „Android“ und „Supabase“ prüfen Mindestzahlen). Der Build-Cache von Gradle ist
+  `domain` 733, `data` 296, `database` 24, `app` 263, Web 806 Unit-Tests (dazu 9, die nur mit echtem Server
+  laufen) und 67 Oberflächen-Tests je Playwright-Projekt, Server 578 pgTAP-Tests (die Workflows „Android“ und „Supabase“ prüfen Mindestzahlen). Der Build-Cache von Gradle ist
   bewusst aus (`gradle.properties`): Mit ihm ließ Kotlin nach einer Änderung an einer öffentlichen Schnittstelle
   stillschweigend die meisten Tests weg. Im Zweifel `--rerun-tasks` anhängen.
 - **Server der gemeinsamen Runde:** `supabase/tests/lokal/pruefen.sh` (mit `--installieren` holt es PostgreSQL, pgTAP
@@ -740,6 +742,31 @@ App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am R
   neuer Spieltyp oder Abend-Modus darf ältere Apps (ein Mitspieler hat noch nicht aktualisiert) nicht dazu bringen,
   den Abend falsch zu lesen oder zu überschreiben. Vorher prüfen, wie das Dateiformat unbekannte Werte liest
   (Kotlin und Web), und ob solche Abende dann sicher als unlesbar gelten (`RoundLink.unreadable`, Vertrag 8.4).
+- **Nächste Nachricht des Nutzers (26.12.2026, die Runde spielte gerade):** „auch beim spiel eintragen soll der
+  Bildschirm nicht ausgehen. Doppelte Bockrunden müssen auch möglich sein“. Ohne Rückfrage umgesetzt, beides kam mit
+  in Pull Request #30 (noch offen):
+  - **Bildschirm anlassen auch in „Spiel eintragen“** (und „Spiel ändern“), Vertrag 4.5. Android:
+    `GameFormViewModel` liest die Einstellung (`GameFormUiState.keepScreenOn`), `KeepScreenOn` in `GameFormScreen`.
+    Web: `useKeepScreenOn(evening)` (`web/src/ui/keepScreenOn.ts`) in beiden Bildschirmen; sie teilen sich eine
+    Sperre (`shareScreenLock`), die erst 1 s nach dem letzten Abmelden gelöst wird, damit der Wechsel zwischen
+    Abendansicht und Formular den Browser nicht jedes Mal neu fragt.
+  - **Doppelbock**, Vertrag Abschnitt 2 („Abend“) und 4.6 (Texte wörtlich). Gerechnet hat die App das schon immer
+    (`BockStacking.STACK`, in den Regeln „stapeln (×4)“), Vorgabe war aber „anhängen“. Jetzt ist `STACK` die
+    Vorgabe: `BockRules()`, beide Vorlagen und der Standardwert des Dateiformats (Kotlin und Web; die Regel „feste
+    Standardwerte = Vorlage Sauspiel“ bleibt). Neue Werte im Dateiformat gibt es nicht, ältere Apps rechnen also
+    gleich. Neu: `EveningState.bockOutlook` (`BockStretch`), Statuszeile „Doppelbock: noch 2 Spiele, danach Bock: 2
+    Spiele“, Schalter „Doppelbock (zählt vierfach)“ mit Hinweis, Hinweis im Dialog „Bockrunde auslösen“, wenn schon
+    eine läuft, in den Regeln „Doppelbock (×4)“ mit Erklärung (die drei Knöpfe stehen jetzt untereinander, weil
+    „Doppelbock“ sonst mitten im Wort umbrach). Ein von Hand nachgerechneter Abend in `HandCalculatedEveningTest`.
+  - **Wichtig:** Abende und die Vorlage der Runde, die schon gespeichert sind, behalten „anhängen“ (das Dateiformat
+    schreibt das Feld immer; die Vorlage gleicht `RoundSync.syncRules` ab, der Server gewinnt). Umstellen: im Abend
+    Menü → „Regeln dieses Abends“, für neue Abende Einstellungen → Regelwerk. Dem Nutzer gesagt.
+  - Doppelbock von Hand (ohne zwei überschneidende Bockrunden) gibt es nicht; der Schalter kennt nur an und aus.
+  - Nebenbei behoben: „Android“ auf GitHub scheiterte seit dem 12.12.2026 an `RoundScreenshotTest`: Der Test legt
+    einen Abend am 12.12.2026 an, der bis dahin geplant war und seitdem läuft (eine Karte mehr auf der Startseite).
+    Die erwarteten Zahlen sind angepasst.
+  - Nie `npx prettier` in `web/` laufen lassen: Das Projekt hat keine Einstellung dafür, und Prettier bricht ganze
+    Dateien auf 80 Zeichen um (Code hier: lange Zeilen, Lint prüft nur ESLint).
 
 ## Offene Entscheidungen (beim Nutzer bzw. Hauptentwickler)
 

@@ -134,6 +134,36 @@ test("Bildschirme eines Abends", async ({ page }) => {
   await shot(page, "14-spieler-mit-abend");
 });
 
+test("Doppelbock: Abendansicht, Dialog, Spiel eintragen und Regeln", async ({ page }) => {
+  await nameDefaultPlayers(page);
+  await startEvening(page);
+  const bock = async () => {
+    await page.getByRole("button", { name: "6 Nixer – Bock" }).click();
+    await page.getByRole("dialog", { name: "Bockrunde auslösen" }).getByRole("button", { name: "Bockrunde starten" }).click();
+  };
+  await bock();
+  await enterGame(page, { players: ["Anna", "Cilli"], won: true });
+  await enterGame(page, { players: ["Anna", "Cilli"], won: true });
+  await page.getByRole("button", { name: "6 Nixer – Bock" }).click();
+  await expect(page.getByRole("dialog", { name: "Bockrunde auslösen" })).toContainText("Doppelbock");
+  await shot(page, "50-doppelbock-dialog");
+  await page.getByRole("dialog", { name: "Bockrunde auslösen" }).getByRole("button", { name: "Bockrunde starten" }).click();
+  await expect(page.getByText(/Doppelbock: noch 2/)).toBeVisible();
+  await shot(page, "50b-doppelbock-abendansicht");
+
+  await page.getByRole("button", { name: "Spiel eintragen" }).click();
+  await page.getByRole("group", { name: "Wer spielt?" }).getByRole("button", { name: /^Anna/ }).click();
+  await page.getByRole("group", { name: "Wer spielt?" }).getByRole("button", { name: /^Cilli/ }).click();
+  await page.getByRole("button", { name: /Doppelbock \(zählt vierfach\)/ }).scrollIntoViewIfNeeded();
+  await shot(page, "50c-doppelbock-eintragen");
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
+
+  await page.getByRole("button", { name: "Mehr" }).click();
+  await page.getByRole("button", { name: "Regeln dieses Abends" }).click();
+  await page.getByRole("button", { name: "Doppelbock (×4)" }).scrollIntoViewIfNeeded();
+  await shot(page, "50d-doppelbock-regeln");
+});
+
 test("Neuer Abend: Datum, geplanter Abend und Ortsvorschläge", async ({ page }) => {
   await answerPlaces(
     page,

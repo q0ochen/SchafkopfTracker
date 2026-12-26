@@ -124,8 +124,15 @@ export const PAYOUT_HINTS: Readonly<Record<PayoutRule, string>> = {
 
 export const BOCK_STACKING_LABELS: Readonly<Record<BockStacking, string>> = {
   APPEND: "anhängen",
-  STACK: "stapeln (×4)",
+  STACK: "Doppelbock (×4)",
   IGNORE: "ignorieren",
+};
+
+/** Was die gewählte Einstellung bewirkt, wenn während einer Bockrunde wieder eine ausgelöst wird. */
+export const BOCK_STACKING_HINTS: Readonly<Record<BockStacking, string>> = {
+  APPEND: "Die neue Bockrunde beginnt, wenn die laufende vorbei ist.",
+  STACK: "Die neue Bockrunde beginnt sofort. Solange sich beide überschneiden, zählt jedes Spiel vierfach.",
+  IGNORE: "Während einer Bockrunde lösen 6 Nixer keine weitere aus.",
 };
 
 export const THEME_LABELS: Readonly<Record<ThemeMode, string>> = {

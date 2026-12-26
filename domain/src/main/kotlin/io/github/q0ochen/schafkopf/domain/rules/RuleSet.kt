@@ -49,7 +49,10 @@ enum class BockStacking {
     /** Die neue Bockrunde wird hinten angehängt; der Faktor bleibt gleich. */
     APPEND,
 
-    /** Die Bockrunden überlagern sich; in der Überschneidung wird mehrfach verdoppelt. */
+    /**
+     * Doppelbock: Die neue Bockrunde beginnt sofort und überlagert die laufende; in der Überschneidung wird mehrfach
+     * verdoppelt (zwei Runden: vierfach). Vorgabe seit dem 26.12.2026 („Doppelte Bockrunden müssen auch möglich sein“).
+     */
     STACK,
 
     /** Solange eine Bockrunde läuft, wird keine weitere ausgelöst. */
@@ -57,7 +60,8 @@ enum class BockStacking {
 }
 
 /**
- * Hausregel Bockrunde: Sie wird ausgelöst, wenn jemand 6 Nixer hat. In einem Bockspiel zählt alles doppelt.
+ * Hausregel Bockrunde: Sie wird ausgelöst, wenn jemand 6 Nixer hat. In einem Bockspiel zählt alles doppelt; wird
+ * während einer Bockrunde eine weitere ausgelöst, gibt es standardmäßig Doppelbock ([BockStacking.STACK]).
  *
  * @property gamesPerTrigger Länge einer Bockrunde in gewerteten Spielen (4 = jeder gibt einmal).
  * @property factor Faktor, mit dem der gesamte Spielwert eines Bockspiels malgenommen wird.
@@ -67,7 +71,7 @@ data class BockRules(
     val enabled: Boolean = true,
     val gamesPerTrigger: Int = 4,
     val factor: Int = 2,
-    val stacking: BockStacking = BockStacking.APPEND,
+    val stacking: BockStacking = BockStacking.STACK,
     val thrownInConsumesBockGame: Boolean = false,
 )
 
@@ -153,7 +157,8 @@ data class RuleSet(
          * Das Regelwerk der Runde, so wie es der Hauptentwickler vorgegeben hat: Rufspiel und Über Kreuz 10 Cent,
          * Farbsolo, Wenz und Geier 50 Cent, je Laufendem 10 Cent (bis 8, bei Wenz und Geier bis 4), Schneider 10,
          * Schwarz weitere 10 Cent. Jeder, der gelegt hat, und ein Bockspiel verdoppeln. Dazu Kontra, Retour und
-         * Tout wie auf sauspiel.de (abschaltbar) und die Bockrunde über vier Spiele.
+         * Tout wie auf sauspiel.de (abschaltbar) und die Bockrunde über vier Spiele; überschneiden sich zwei
+         * Bockrunden, zählt das Spiel vierfach (Doppelbock).
          */
         fun standard(): RuleSet = RuleSet(
             name = "Runde 10/50 mit Bockrunde",
@@ -177,7 +182,7 @@ data class RuleSet(
         /**
          * Regeln von sauspiel.de als wählbare Vorlage: Tarif 10-20-50 (Rufspiel 20 Cent), bis zu 14 Laufende,
          * Klopfen, Kontra und Retour, Tout, Sie als Tout mit 8 Laufenden; ohne „Über Kreuz“.
-         * Dazu die Bockrunde der Runde über vier Spiele.
+         * Dazu die Bockrunde der Runde über vier Spiele, mit Doppelbock.
          */
         fun sauspiel(): RuleSet = RuleSet(
             name = "Sauspiel 10-20-50 mit Bockrunde",

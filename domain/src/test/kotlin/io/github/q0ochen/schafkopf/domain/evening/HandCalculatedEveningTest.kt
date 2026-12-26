@@ -275,12 +275,42 @@ class HandCalculatedEveningTest {
     }
 
     @Test
-    fun `Abend 1 - eine zweite Bockrunde wird nachtraeglich eingefuegt und haengt sich an`() {
-        // Hinter e6 (Zähler 2) kommen noch einmal sechs Nixer, diesmal ohne Zusammenwerfen: Zähler 2 + 4 = 6.
-        // e8 ist von Hand ausgenommen (bleibt 6), e9 und e10 verbrauchen je eines (4), e11 ist jetzt auch ein
-        // Bockspiel: T = 10 × 2 = 20 statt 10. Danach sind noch 3 offen.
+    fun `Abend 1 - eine zweite Bockrunde wird nachtraeglich eingefuegt und gibt Doppelbock`() {
+        // Nach dem Regelwerk der Runde (Doppelbock): Hinter e6 läuft die erste Bockrunde noch zwei Spiele, die zweite
+        // beginnt mit vier. e8 ist von Hand ausgenommen und verbraucht nichts. e9 und e10 liegen in beiden Runden
+        // (vierfach), e11 nur noch in der zweiten (doppelt); danach ist noch ein Bockspiel offen.
+        // e9 Geier A, B und D haben gelegt: T = 50 × 4 × 4 = 800; A +2400. Vorher (−130, −270, 380, 20).
+        // e10 Rufspiel C mit D, drei Laufende: T = (10 + 30) × 4 = 160. e11 Rufspiel A mit B: T = 10 × 2 = 20.
+        val changed = first.insertAt(6, sixNixer("neu", thrownIn = false))
+        val state = EveningCalculator.compute(changed)
+
+        assertEquals(listOf(b, c, d, a, b, c, d, d, d, a, b, c), state.results.map { it.dealer })
+        assertEquals(listOf(0, 0, 0, 0, 1, 1, 0, 0, 0, 2, 2, 1), state.results.map { it.bockExponent })
+        assertEquals(listOf(800, 160, 20), state.results.drop(9).map { it.breakdown?.value })
+        assertEquals(listOf(2270, -1070, -420, -780), seating.map { state.results[9].balances.getValue(it) })
+        assertEquals(listOf(2110, -1230, -260, -620), seating.map { state.results[10].balances.getValue(it) })
+        // 2130 − 1210 − 280 − 640 = 0.
+        assertEquals(listOf(2130, -1210, -280, -640), balances(state))
+        assertEquals(listOf(1, 4, 2, 3), ranks(state))
+        assertEquals(1, state.bockGamesRemaining)
+        assertEquals(1, state.nextBockExponent)
+        assertEquals(listOf(BockStretch(exponent = 1, games = 1)), state.bockOutlook)
+        assertEquals(d, state.nextDealer)
+        assertEquals(8, state.gamesPlayed)
+        assertTrue(state.results.all { it.issues.isEmpty() })
+
+        // Direkt nach den zweiten sechs Nixern: zwei Spiele Doppelbock, danach zwei Spiele Bock.
+        val afterTrigger = EveningCalculator.compute(changed.copy(entries = changed.entries.take(7)))
+        assertEquals(listOf(BockStretch(2, 2), BockStretch(1, 2)), afterTrigger.bockOutlook)
+    }
+
+    @Test
+    fun `Abend 1 anhaengen - eine zweite Bockrunde wird nachtraeglich eingefuegt und haengt sich an`() {
+        // Mit „anhängen“ statt Doppelbock: Hinter e6 (Zähler 2) kommen noch einmal sechs Nixer, diesmal ohne
+        // Zusammenwerfen: Zähler 2 + 4 = 6. e8 ist von Hand ausgenommen (bleibt 6), e9 und e10 verbrauchen je eines
+        // (4), e11 ist jetzt auch ein Bockspiel: T = 10 × 2 = 20 statt 10. Danach sind noch 3 offen.
         val second = sixNixer("neu", thrownIn = false)
-        val changed = first.insertAt(6, second)
+        val changed = first.copy(rules = withBock { it.copy(stacking = BockStacking.APPEND) }).insertAt(6, second)
         val state = EveningCalculator.compute(changed)
 
         assertEquals(listOf("e1", "e2", "e3", "e4", "e5", "e6", "neu", "e7", "e8", "e9", "e10", "e11"), changed.entries.map { it.id.value })
@@ -291,6 +321,7 @@ class HandCalculatedEveningTest {
         assertEquals(listOf(1010, -730, 40, -320), balances(state))
         assertEquals(3, state.bockGamesRemaining)
         assertEquals(1, state.nextBockExponent)
+        assertEquals(listOf(BockStretch(1, 3)), state.bockOutlook)
         assertEquals(d, state.nextDealer)
         assertEquals(8, state.gamesPlayed)
     }
@@ -376,7 +407,8 @@ class HandCalculatedEveningTest {
     fun `Abend 2 anhaengen - die zweite Bockrunde verlaengert die erste`() {
         // t1: Zähler 4. g1 Bock (3). t2: 3 + 4 = 7. g2 bis g6 sind alle Bockspiele (2 bleiben offen).
         // Rufspiele 10 × 2 = 20, das Farbsolo 50 × 2 = 100.
-        val state = EveningCalculator.compute(evening(twoRounds, firstDealer = a))
+        val rules = withBock { it.copy(stacking = BockStacking.APPEND) }
+        val state = EveningCalculator.compute(evening(twoRounds, firstDealer = a, rules = rules))
 
         assertEquals(listOf(20, 20, 100, 20, 20, 20), values(state))
         assertEquals(listOf(0, 1, 0, 1, 1, 1, 1, 1), state.results.map { it.bockExponent })
@@ -409,6 +441,11 @@ class HandCalculatedEveningTest {
         val afterG3 = EveningCalculator.compute(evening(twoRounds.take(5), firstDealer = a, rules = rules))
         assertEquals(2, afterG3.bockGamesRemaining)
         assertEquals(2, afterG3.nextBockExponent)
+        assertEquals(listOf(BockStretch(2, 1), BockStretch(1, 1)), afterG3.bockOutlook)
+
+        // Das Regelwerk der Runde rechnet genauso (Doppelbock ist die Vorgabe).
+        val standardState = EveningCalculator.compute(evening(twoRounds, firstDealer = a))
+        assertEquals(state.results.map { it.amounts }, standardState.results.map { it.amounts })
     }
 
     @Test

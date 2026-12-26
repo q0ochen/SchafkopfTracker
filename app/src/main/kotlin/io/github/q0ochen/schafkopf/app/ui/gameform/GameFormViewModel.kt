@@ -12,6 +12,7 @@ import io.github.q0ochen.schafkopf.domain.model.EveningId
 import io.github.q0ochen.schafkopf.domain.model.PlayerId
 import io.github.q0ochen.schafkopf.domain.ports.EveningRepository
 import io.github.q0ochen.schafkopf.domain.ports.PlayerRepository
+import io.github.q0ochen.schafkopf.domain.ports.SettingsRepository
 import io.github.q0ochen.schafkopf.domain.rules.Announcement
 import io.github.q0ochen.schafkopf.domain.rules.GameFacts
 import io.github.q0ochen.schafkopf.domain.rules.GameType
@@ -63,6 +64,8 @@ data class GameFormUiState(
     /** Betrag des Ansagers bei Gewinn (bei Verlust derselbe Betrag mit Minus). */
     val declarerAmount: Int = 0,
     val missing: MissingInput? = MissingInput.DECLARER,
+    /** Einstellung „Bildschirm anlassen“ (docs/ARCHITEKTUR.md, 4.5); wirkt nur, solange der Abend läuft. */
+    val keepScreenOn: Boolean = false,
 ) {
     val canSave: Boolean get() = !loading && evening != null && missing == null
     fun name(player: PlayerId?): String = names[player] ?: "?"
@@ -74,6 +77,7 @@ class GameFormViewModel(
     evenings: EveningRepository,
     players: PlayerRepository,
     private val editor: EveningEditor,
+    settings: SettingsRepository,
 ) : ViewModel() {
 
     private val draft = MutableStateFlow<GameDraft?>(null)
@@ -85,11 +89,12 @@ class GameFormViewModel(
     private var finished = false
 
     val state: StateFlow<GameFormUiState> =
-        combine(evenings.evening(eveningId), players.players, draft) { evening, allPlayers, currentDraft ->
+        combine(evenings.evening(eveningId), players.players, draft, settings.settings) { evening, allPlayers, currentDraft, appSettings ->
             if (evening == null) return@combine GameFormUiState(loading = false)
             val existing = entryId?.let { id -> evening.entries.firstOrNull { it.id == id } as? GameEntry }
             val shown = currentDraft ?: existing?.toDraft() ?: GameDraft(type = defaultType(evening))
             buildState(evening, allPlayers.associate { it.id to it.name }, existing, shown)
+                .copy(keepScreenOn = appSettings.keepScreenOn)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GameFormUiState())
 
     private fun defaultType(evening: Evening): GameType =

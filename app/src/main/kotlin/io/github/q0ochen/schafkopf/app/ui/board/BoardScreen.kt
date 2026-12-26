@@ -1,6 +1,7 @@
 package io.github.q0ochen.schafkopf.app.ui.board
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -74,6 +76,8 @@ import io.github.q0ochen.schafkopf.domain.evening.EntryResult
 import io.github.q0ochen.schafkopf.domain.evening.EveningState
 import io.github.q0ochen.schafkopf.domain.evening.GameEntry
 import io.github.q0ochen.schafkopf.app.ui.common.Money
+import io.github.q0ochen.schafkopf.app.ui.common.bockOutlookText
+import io.github.q0ochen.schafkopf.app.ui.common.bockTriggerNote
 import io.github.q0ochen.schafkopf.domain.model.PlayerId
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -251,6 +255,7 @@ fun BoardScreen(eveningId: String, navigator: Navigator) {
     if (bockDialog && computed != null) {
         BockDialog(
             seating = computed.evening.seating,
+            note = bockTriggerNote(computed.evening.rules.bock.stacking, computed.nextBockExponent),
             name = state::name,
             onDismiss = { bockDialog = false },
             onConfirm = { player, thrownIn ->
@@ -368,9 +373,7 @@ private fun StatusLine(computed: EveningState, dealerName: String) {
     if (computed.evening.isRunning) {
         parts += stringResource(R.string.board_status_next_game, computed.gamesPlayed + 1)
         parts += stringResource(R.string.board_status_dealer, dealerName)
-        if (computed.bockGamesRemaining > 0) {
-            parts += pluralStringResource(R.plurals.board_status_bock, computed.bockGamesRemaining, computed.bockGamesRemaining)
-        }
+        bockOutlookText(computed.bockOutlook)?.let { parts += it }
     } else {
         parts += stringResource(R.string.board_finished_banner)
         parts += pluralStringResource(R.plurals.games_count, computed.gamesPlayed, computed.gamesPlayed)
@@ -523,6 +526,7 @@ private fun BoardActions(
 @Composable
 private fun BockDialog(
     seating: List<PlayerId>,
+    note: String?,
     name: (PlayerId?) -> String,
     onDismiss: () -> Unit,
     onConfirm: (PlayerId?, Boolean) -> Unit,
@@ -534,7 +538,17 @@ private fun BockDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.bock_dialog_title)) },
         text = {
-            Column {
+            // Lässt sich schieben: Mit dem Hinweis und großer Schrift passt der Dialog sonst nicht auf kleine Handys.
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                // Läuft schon eine Bockrunde: Doppelbock, anhängen oder nichts, je nach den Regeln dieses Abends.
+                if (note != null) {
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+                }
                 Text(stringResource(R.string.bock_dialog_who), style = MaterialTheme.typography.titleSmall)
                 for (candidate in seating + listOf<PlayerId?>(null)) {
                     Row(

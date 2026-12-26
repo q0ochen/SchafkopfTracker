@@ -177,6 +177,60 @@ test("eine kaputte Datei wird freundlich abgelehnt", async ({ page }) => {
   await expect(dialog).toBeHidden();
 });
 
+test("Doppelbock: überschneiden sich zwei Bockrunden, zählt das Spiel vierfach (docs/ARCHITEKTUR.md, 4.6)", async ({ page }) => {
+  await nameDefaultPlayers(page);
+  await startEvening(page);
+  const bockButton = page.getByRole("button", { name: "6 Nixer – Bock" });
+  const dialog = page.getByRole("dialog", { name: "Bockrunde auslösen" });
+  const status = page.getByRole("region", { name: "Stand" });
+
+  // Erste Bockrunde: Der Dialog hat noch keinen Hinweis.
+  await bockButton.click();
+  await expect(dialog.getByText(/Es läuft schon/)).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Bockrunde starten" }).click();
+  await expect(status).toContainText("Bock: noch 4 Spiele");
+  await enterGame(page, { players: ["Anna", "Cilli"], won: true });
+  await enterGame(page, { players: ["Anna", "Cilli"], won: true });
+  await expect(status).toContainText("Bock: noch 2 Spiele");
+
+  // Zweite Bockrunde, während die erste läuft: Der Dialog sagt, was passiert.
+  await bockButton.click();
+  await expect(dialog).toContainText(
+    "Es läuft schon eine Bockrunde. Die neue beginnt sofort: Solange sich beide überschneiden, zählt jedes Spiel vierfach (Doppelbock). Ändern lässt sich das unter „Regeln dieses Abends“.",
+  );
+  await dialog.getByRole("button", { name: "Bockrunde starten" }).click();
+  await expect(status).toContainText("Doppelbock: noch 2 Spiele, danach Bock: 2 Spiele");
+
+  // „Spiel eintragen“ belegt Doppelbock vor: Rufspiel 10 Cent × 4.
+  await enterGame(page, {
+    players: ["Anna", "Cilli"],
+    won: true,
+    extra: async (form) => {
+      await expect(form.getByRole("button", { name: /Doppelbock \(zählt vierfach\)/ })).toHaveAttribute("aria-pressed", "true");
+      await expect(form.getByText("Vorbelegt, weil sich zwei Bockrunden überschneiden.")).toBeVisible();
+      await expect(form.locator(".value-preview")).toContainText("0,40");
+    },
+  });
+  await expect(page.getByRole("list", { name: "Einträge" }).getByRole("listitem").last()).toContainText("Bock ×4");
+  await expect(status).toContainText("Doppelbock: noch 1 Spiel, danach Bock: 2 Spiele");
+  // Anna: 0,20 + 0,20 (zwei Bockspiele) + 0,40 (Doppelbock) = +0,80.
+  await expect(standing(page, "Anna")).toContainText("+0,80");
+
+  // In „Regeln dieses Abends“ ist Doppelbock gewählt; mit „anhängen“ wird neu gerechnet.
+  await page.getByRole("button", { name: "Mehr" }).click();
+  await page.getByRole("button", { name: "Regeln dieses Abends" }).click();
+  const stacking = page.getByRole("group", { name: "Wird während einer Bockrunde wieder eine ausgelöst" });
+  await expect(stacking.getByRole("button", { name: "Doppelbock (×4)" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Die neue Bockrunde beginnt sofort. Solange sich beide überschneiden, zählt jedes Spiel vierfach.")).toBeVisible();
+  await expectAccessible(page);
+  await stacking.getByRole("button", { name: "anhängen" }).click();
+  await expect(page.getByText("Die neue Bockrunde beginnt, wenn die laufende vorbei ist.")).toBeVisible();
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
+  // Angehängt: 2 + 4 = 6 Bockspiele, eines davon gespielt. Das letzte Spiel zählt nur noch doppelt.
+  await expect(status).toContainText("Bock: noch 5 Spiele");
+  await expect(standing(page, "Anna")).toContainText("+0,60");
+});
+
 test("Regeln dieses Abends ändern rechnet neu", async ({ page }) => {
   await nameDefaultPlayers(page);
   await startEvening(page);
@@ -460,37 +514,45 @@ test("Zurück geht auch, wenn der Browser keinen Schritt zurück kann", async ({
   await expect(page.getByRole("button", { name: "Weiterspielen" })).toBeVisible();
 });
 
-test("Bildschirm anlassen: nur in der Abendansicht eines laufenden Abends und nur mit der Einstellung", async ({ page }) => {
+test("Bildschirm anlassen: in der Abendansicht und beim Eintragen eines laufenden Abends, nur mit der Einstellung", async ({ page }) => {
   await stubWakeLock(page);
   const held = async () => (await wakeLockLog(page)).held;
+  // Etwas länger als die Übergabezeit zwischen zwei Bildschirmen (HANDOVER_MS in src/platform/wakeLock.ts).
+  const afterHandover = () => page.waitForTimeout(1_500);
   await startEvening(page);
   await expect.poll(held).toBe(1);
+  const requests = (await wakeLockLog(page)).requests;
 
-  // „Spiel eintragen“ ist ein eigener Bildschirm: Dort darf der Bildschirm ausgehen wie sonst.
+  // „Spiel eintragen“ übernimmt die Sperre der Abendansicht, ohne sie neu anzufordern; zurück ebenso.
   await page.getByRole("button", { name: "Spiel eintragen" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /Spiel \d+ eintragen/ })).toBeVisible();
-  await expect.poll(held).toBe(0);
+  await afterHandover();
+  expect(await wakeLockLog(page)).toEqual({ requests, held: 1 });
   await page.getByRole("button", { name: "Zurück", exact: true }).click();
   await expect(page.getByRole("button", { name: "Spiel eintragen" })).toBeVisible();
-  await expect.poll(held).toBe(1);
+  await afterHandover();
+  expect(await wakeLockLog(page)).toEqual({ requests, held: 1 });
 
-  // Start-Bildschirm: keine Sperre.
+  // Start-Bildschirm: Nach der Übergabezeit gilt keine Sperre mehr.
   await page.getByRole("button", { name: "Zurück", exact: true }).click();
   await expect(page.getByRole("button", { name: "Weiterspielen" })).toBeVisible();
   await expect.poll(held).toBe(0);
 
-  // Ohne „Bildschirm anlassen“ fragt die Abendansicht gar nicht erst.
+  // Ohne „Bildschirm anlassen“ fragen Abendansicht und Formular gar nicht erst.
   await page.getByRole("button", { name: "Einstellungen" }).click();
   const setting = page.getByRole("switch", { name: /^Bildschirm anlassen/ });
   await expect(setting).toBeChecked();
   await setting.click();
   await expect(setting).not.toBeChecked();
   await page.getByRole("button", { name: "Zurück", exact: true }).click();
-  const requests = (await wakeLockLog(page)).requests;
+  const before = (await wakeLockLog(page)).requests;
   await page.getByRole("button", { name: "Weiterspielen" }).click();
   await expect(page.getByRole("button", { name: "Spiel eintragen" })).toBeVisible();
   await page.getByRole("heading", { level: 1 }).click();
-  expect(await wakeLockLog(page)).toEqual({ requests, held: 0 });
+  await page.getByRole("button", { name: "Spiel eintragen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /Spiel \d+ eintragen/ })).toBeVisible();
+  await page.getByRole("heading", { level: 1 }).click();
+  expect(await wakeLockLog(page)).toEqual({ requests: before, held: 0 });
 });
 
 test("Bildschirm anlassen: lehnt der Browser ab, fragt die App kurz danach und beim nächsten Antippen wieder", async ({ page }) => {
@@ -498,6 +560,8 @@ test("Bildschirm anlassen: lehnt der Browser ab, fragt die App kurz danach und b
   await startEvening(page);
   await page.getByRole("button", { name: "Zurück", exact: true }).click();
   await expect(page.getByRole("button", { name: "Weiterspielen" })).toBeVisible();
+  // Erst nach der Übergabezeit ist die Sperre der Abendansicht wirklich weg.
+  await expect.poll(async () => (await wakeLockLog(page)).held).toBe(0);
 
   // Wie iOS nach einem Wechsel zum Home-Bildschirm: Die Anforderung beim Öffnen und die zwei danach scheitern.
   await denyWakeLock(page, 3);

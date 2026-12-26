@@ -3,7 +3,15 @@
  * ablehnen oder still lösen, die Seite verdecken und wieder zeigen, und die Uhr läuft nur, wenn der Test es sagt.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { holdScreenWakeLock, INTERACTION_EVENTS, RETRY_DELAYS_MS, type ScreenLock, type WakeLockEnvironment } from "./wakeLock";
+import {
+  HANDOVER_MS,
+  holdScreenWakeLock,
+  INTERACTION_EVENTS,
+  RETRY_DELAYS_MS,
+  shareScreenLock,
+  type ScreenLock,
+  type WakeLockEnvironment,
+} from "./wakeLock";
 
 type Listener = () => void;
 
@@ -322,5 +330,75 @@ describe("holdScreenWakeLock", () => {
     stop();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(browser.requests).toBe(1);
+  });
+});
+
+describe("shareScreenLock", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Eine geteilte Sperre, die mitzählt, wie oft sie begonnen und beendet wurde. */
+  function shared() {
+    const counts = { started: 0, stopped: 0 };
+    const hold = shareScreenLock(
+      () => {
+        counts.started += 1;
+        return () => {
+          counts.stopped += 1;
+        };
+      },
+      { setTimeout: (callback, delayMs) => setTimeout(callback, delayMs), clearTimeout: (handle) => clearTimeout(handle as number) },
+    );
+    return { hold, counts };
+  }
+
+  it("Abendansicht → Spiel eintragen → zurück: eine einzige Sperre, ohne Lücke", async () => {
+    const { hold, counts } = shared();
+    const board = hold();
+    board(); // Die Abendansicht schließt …
+    await vi.advanceTimersByTimeAsync(100);
+    const form = hold(); // … und das Formular übernimmt kurz danach.
+    form();
+    await vi.advanceTimersByTimeAsync(100);
+    const boardAgain = hold();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(counts).toEqual({ started: 1, stopped: 0 });
+
+    // Erst wenn keiner mehr hält und niemand übernimmt, endet sie nach der Übergabezeit.
+    boardAgain();
+    await vi.advanceTimersByTimeAsync(HANDOVER_MS - 1);
+    expect(counts.stopped).toBe(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(counts).toEqual({ started: 1, stopped: 1 });
+  });
+
+  it("nach dem Ende beginnt die nächste Anforderung eine neue Sperre", async () => {
+    const { hold, counts } = shared();
+    hold()();
+    await vi.advanceTimersByTimeAsync(HANDOVER_MS);
+    expect(counts).toEqual({ started: 1, stopped: 1 });
+    const again = hold();
+    expect(counts.started).toBe(2);
+    again();
+    await vi.advanceTimersByTimeAsync(HANDOVER_MS);
+    expect(counts).toEqual({ started: 2, stopped: 2 });
+  });
+
+  it("zwei gleichzeitig: die Sperre gilt, bis beide freigeben, und jede Freigabe zählt nur einmal", async () => {
+    const { hold, counts } = shared();
+    const first = hold();
+    const second = hold();
+    first();
+    first();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(counts).toEqual({ started: 1, stopped: 0 });
+    second();
+    await vi.advanceTimersByTimeAsync(HANDOVER_MS);
+    expect(counts).toEqual({ started: 1, stopped: 1 });
   });
 });

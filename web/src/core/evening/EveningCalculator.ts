@@ -51,11 +51,24 @@ export interface EntryResult {
 }
 
 /**
+ * Ein Stück der kommenden Bockspiele, in dem jedes Spiel dieselbe Bock-Stufe hat (Kotlin: `BockStretch`).
+ *
+ * @property exponent Bock-Stufe: 1 = Bock, 2 = Doppelbock (zwei Bockrunden überschneiden sich) und so weiter.
+ * @property games Wie viele Spiele hintereinander diese Stufe haben.
+ */
+export interface BockStretch {
+  readonly exponent: number;
+  readonly games: number;
+}
+
+/**
  * Der vollständig durchgerechnete Abend (Kotlin: `EveningState`).
  *
  * @property nextDealer Wer das nächste Spiel gibt. Ohne Sitzordnung (beschädigte Daten) der eingetragene erste Geber.
  * @property nextBockExponent Bock-Stufe des nächsten Spiels (0 = kein Bockspiel).
  * @property bockGamesRemaining Wie viele der kommenden Spiele noch Bockspiele sind.
+ * @property bockOutlook Die kommenden Bockspiele in Stücken gleicher Stufe, das nächste Spiel zuerst; die Stufe nimmt
+ *   nur ab. Leer, solange keine Bockrunde läuft. Zusammen sind es `bockGamesRemaining` Spiele.
  */
 export interface EveningState {
   readonly evening: Evening;
@@ -66,6 +79,7 @@ export interface EveningState {
   readonly nextBockExponent: number;
   readonly bockGamesRemaining: number;
   readonly gamesPlayed: number;
+  readonly bockOutlook: readonly BockStretch[];
 }
 
 /**
@@ -113,6 +127,21 @@ export class BockQueue {
     let max = 0;
     for (const games of this.rounds) if (games > max) max = games;
     return max;
+  }
+
+  /**
+   * Die kommenden Bockspiele in Stücken gleicher Stufe: Solange alle Runden laufen, zählt jede mit; dann endet die
+   * kürzeste, und die Stufe sinkt um eins. Runden, die gleichzeitig enden, ergeben kein leeres Stück.
+   */
+  get outlook(): BockStretch[] {
+    const ends = [...this.rounds].sort((x, y) => x - y);
+    const stretches: BockStretch[] = [];
+    let done = 0;
+    ends.forEach((end, index) => {
+      if (end > done) stretches.push({ exponent: ends.length - index, games: end - done });
+      done = end;
+    });
+    return stretches;
   }
 
   trigger(): void {
@@ -277,6 +306,7 @@ function compute(evening: Evening): EveningState {
     nextBockExponent: bock.exponent,
     bockGamesRemaining: bock.remaining,
     gamesPlayed,
+    bockOutlook: bock.outlook,
   };
 }
 

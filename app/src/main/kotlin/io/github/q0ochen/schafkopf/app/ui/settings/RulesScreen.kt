@@ -281,6 +281,20 @@ private fun RulesEditor(rules: RuleSet, isTemplate: Boolean, onChange: ((RuleSet
                     )
                 },
                 onSelect = { stacking -> onChange { it.copy(bock = it.bock.copy(stacking = stacking)) } },
+                // Untereinander: „Doppelbock (×4)“ bräche nebeneinander auf schmalen Handys mitten im Wort um.
+                maxPerRow = 1,
+            )
+            Text(
+                stringResource(
+                    when (rules.bock.stacking) {
+                        BockStacking.APPEND -> R.string.rules_bock_append_hint
+                        BockStacking.STACK -> R.string.rules_bock_stack_hint
+                        BockStacking.IGNORE -> R.string.rules_bock_ignore_hint
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
             )
             SwitchRow(
                 stringResource(R.string.rules_bock_thrown_in),
