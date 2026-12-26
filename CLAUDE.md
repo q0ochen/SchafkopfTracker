@@ -758,6 +758,21 @@ App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am R
     Die erwarteten Zahlen sind angepasst.
   - Nie `npx prettier` in `web/` laufen lassen: Das Projekt hat keine Einstellung dafür, und Prettier bricht ganze
     Dateien auf 80 Zeichen um (Code hier: lange Zeilen, Lint prüft nur ESLint).
+- **Release:** Auf dem Zweig grün waren „Android“ 71 bis 73, „Web-App“ 45 und 47 (46 abgebrochen, weil die Notizen
+  danach kamen) und „Supabase“ 29 bis 31. Pull Request #30 ist vom Nutzer am 26.12.2026 um 15:04 UTC zusammengeführt
+  („pull request zusammengeführt“, `e2d52e8`). Die Läufe auf `main` sind grün: „Android“ 74 samt
+  Installationstests, „Web-App“ 48 und „Supabase“ 32. Damit sind die Web-App neu auf GitHub Pages und die Testversion
+  74 (`0.1.0-test.74`) im Release `testversion` und in der F-Droid-Paketquelle. Der Zweig ist danach ohne Erzwingen auf
+  `e2d52e8` vorgerückt.
+  - Der Wecker läuft geplant ab dem 27.12.2026 (03:41 UTC). Ihn nach dem Zusammenführen von Hand zu starten, hatte
+    Claude angeboten; der Nutzer hat darauf nicht geantwortet, gestartet wurde er deshalb nicht.
+  - Der Nutzer meldete danach „und der Abend ist beendet“. Am beendeten Abend ändert das Update nichts, weil jeder
+    Abend sein Regelwerk mit allen Feldern speichert. Für neue Abende muss er die Vorlage einmal auf „Doppelbock (×4)“
+    stellen; das ist ihm gesagt.
+  - Gut zu wissen: Bei `pull_request` prüft GitHub die Pfadfilter gegen den ganzen Pull Request, nicht nur gegen den
+    letzten Stand. Schon eine reine Änderung an den Notizen startet deshalb „Android“, „Web-App“ und „Supabase“ neu,
+    und laufende Prüfungen von „Web-App“ und „Supabase“ werden abgebrochen (`cancel-in-progress`). Auf einem Zweig
+    ohne offenen Pull Request starten Notizen nichts.
 
 ## Offene Entscheidungen (beim Nutzer bzw. Hauptentwickler)
 
