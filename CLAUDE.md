@@ -399,8 +399,8 @@ liest sie beim Bauen der Testversion, sonst `app/supabase.properties`; Web als `
 Gut zu wissen für die nächste Sitzung:
 
 - Kostenlose Supabase-Projekte pausieren nach etwa 7 Tagen ohne Nutzung. Die Apps arbeiten dann ohne Abgleich weiter
-  („Server nicht erreichbar“) und holen alles nach, sobald das Projekt wieder läuft. Ein regelmäßiger Aufruf, der
-  das Pausieren verhindert, ist nicht gebaut (Entscheidung des Nutzers offen).
+  („Server nicht erreichbar“) und holen alles nach, sobald das Projekt wieder läuft. Dagegen gibt es seit dem
+  26.12.2026 den Workflow „Supabase-Wecker“ (siehe „Stand am 26.12.2026“).
 - Bekannte Grenze (Vertrag 8.6): Geht die Antwort auf ein Hochladen verloren und löscht ein anderes Gerät einen neu
   angelegten Eintrag vor dem nächsten Abgleich, taucht er einmal wieder auf.
 - In der Cloud-Umgebung gibt es kein laufendes Docker. Der Server lässt sich dort nur mit
@@ -676,10 +676,22 @@ App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am R
 
 - **Server:** Das kostenlose Supabase-Projekt war pausiert (siehe „Gut zu wissen“ beim 19.11.2026). Dem Nutzer gesagt:
   supabase.com/dashboard → Projekt → „Restore project“, ein paar Minuten warten; bis dahin trägt nur einer ein (die
-  Apps holen den Abgleich nach). Angeboten: ein „Wecker“, ein geplanter GitHub-Workflow, der das Projekt alle paar
-  Tage kurz anfragt, damit es nicht mehr einschläft. Geplante Workflows laufen nur auf `main`, brauchen also einen
-  Pull Request. Noch zu klären: ob eine Anfrage an die REST-Schnittstelle mit dem öffentlichen Schlüssel als
-  Nutzung zählt; GitHub schaltet geplante Läufe nach 60 Tagen ohne Änderung am Repository ab. Entscheidung offen.
+  Apps holen den Abgleich nach).
+- **Wecker** (auf Wunsch des Nutzers, „Ja, bau den Wecker“): `.github/workflows/supabase-wecker.yml`, Beschreibung in
+  `supabase/README.md` („Wach halten“), für den Nutzer in `docs/EINRICHTUNG-RUNDE.md`, Schritt 7.
+  - Täglich um 03:41 UTC, nur auf `main` (geplante Workflows laufen nur dort), dazu von Hand und bei Änderungen der
+    Datei auf `claude/…`.
+  - Ablauf:
+    1. Zustand des Projekts über die Management-Schnittstelle lesen. Bei `INACTIVE` wecken (`…/restore`) und bis zu
+       15 Minuten auf `ACTIVE_HEALTHY` warten.
+    2. Eine echte Abfrage an die Datenbank über den Pooler (wie „Supabase-Diagnose“; Supabase nennt Anfragen an die
+       Datenbank als Nutzung, ob eine REST-Anfrage mit dem öffentlichen Schlüssel reicht, ist nicht dokumentiert),
+       dazu eine REST-Anfrage (erwartet 401, weil `anon` keine Rechte hat).
+    3. Auf `main` den eigenen Zeitplan bestätigen (`PUT …/enable`). Ob das die Abschaltung nach 60 Tagen ohne
+       Änderung am Repository verhindert, ist nicht dokumentiert.
+  - Ob das Access Token des Nutzers Projekte wecken darf, ist nicht geprüft (es hat nur Rechte für die Datenbank).
+    Darf es das nicht, ist der Lauf rot, mit dem Hinweis auf „Restore project“, und GitHub schickt eine E-Mail.
+  - Ausgabe öffentlich: nur Zustand und HTTP-Codes, keine Werte und keine Daten der Runde.
 - **Bierkopf, was die Suche ergab** (nur Suchergebnisse; Wikipedia ist aus der Cloud-Umgebung nicht erreichbar,
   `ENOTFOUND`, nicht erneut versuchen):
   - Vor allem in Franken verbreitet, besonders um Bamberg.

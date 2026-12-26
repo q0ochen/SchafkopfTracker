@@ -55,7 +55,8 @@ mindestens so viele Tests gelaufen sind wie erwartet (die Zahl steht im Workflow
    Project ID), zum Beispiel `abcdefghijklmnopqrst`.
 
 Ein kostenloses Projekt pausiert nach etwa einer Woche ohne Nutzung. Die Apps arbeiten dann einfach ohne Abgleich
-weiter; im Dashboard lässt es sich mit „Restore“ wieder starten.
+weiter; im Dashboard lässt es sich mit „Restore“ wieder starten. Dagegen gibt es den „Supabase-Wecker“ (siehe
+Abschnitt 3, „Wach halten“).
 
 ### 2. Google-Anmeldung
 
@@ -108,6 +109,20 @@ Einstellungen und Protokoll der Anmeldung liest er nur, wenn das Access Token di
 `analytics_logs_read` hat; sonst gibt es dazu nur eine Warnung. Die Ausgabe ist öffentlich und deshalb bereinigt (nur
 Zahlen, Uhrzeiten und Fehlermeldungen ohne Adressen, Kennungen und Codes). Er läuft von Hand und bei Änderungen der
 Datei auf den Zweigen `claude/…`.
+
+**Wach halten:** Der Workflow „Supabase-Wecker“ (`.github/workflows/supabase-wecker.yml`) läuft täglich um 03:41 UTC
+(geplant nur auf `main`), außerdem von Hand und bei Änderungen der Datei auf den Zweigen `claude/…`:
+
+1. Er liest den Zustand des Projekts (`GET /v1/projects/{ref}`). Bei `INACTIVE` (pausiert) weckt er es
+   (`POST /v1/projects/{ref}/restore`) und wartet bis zu 15 Minuten auf `ACTIVE_HEALTHY`.
+2. Er fragt die Datenbank über den Pooler ab und schickt eine Anfrage an die Datenschnittstelle. Die
+   Datenschnittstelle antwortet ohne Anmeldung mit 401; das ist so gewollt.
+3. Er bestätigt bei GitHub den eigenen Zeitplan (`PUT …/actions/workflows/supabase-wecker.yml/enable`). Ob das die
+   Abschaltung nach 60 Tagen ohne Änderung am Repository verhindert, ist nicht dokumentiert.
+
+Ob das Access Token Projekte wecken darf, hängt von seinen Rechten ab; darf es das nicht, endet der Lauf rot mit dem
+Hinweis auf „Restore project“ im Dashboard. Er braucht dieselben Secrets und dieselbe Variable wie „Supabase Deploy“,
+dazu die öffentlichen Variablen `SUPABASE_URL` und `SUPABASE_PUBLISHABLE_KEY`.
 
 ### 4. Werte für die Apps
 
