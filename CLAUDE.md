@@ -668,6 +668,43 @@ irgendwo auftauchen“.
     the next major version. Pass --linked“. Wer die CLI in `supabase-deploy.yml` auf v3 hebt, muss bei beiden
     `db push` `--linked` ergänzen, sonst zielt der Deploy nicht mehr auf das echte Projekt.
 
+## Stand am 26.12.2026: Server eingeschlafen, Wunsch „Bierkopf-Modus“
+
+Nachricht des Nutzers (26.12.2026): „Ich muss Supabase wieder aktivieren, weil wir gleich Schafkopf spielen wollen. Die
+App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am Repository nichts geändert (`main` auf
+`ff3ef56`, der Zweig auf den Notizen danach).
+
+- **Server:** Das kostenlose Supabase-Projekt war pausiert (siehe „Gut zu wissen“ beim 19.11.2026). Dem Nutzer gesagt:
+  supabase.com/dashboard → Projekt → „Restore project“, ein paar Minuten warten; bis dahin trägt nur einer ein (die
+  Apps holen den Abgleich nach). Angeboten: ein „Wecker“, ein geplanter GitHub-Workflow, der das Projekt alle paar
+  Tage kurz anfragt, damit es nicht mehr einschläft. Geplante Workflows laufen nur auf `main`, brauchen also einen
+  Pull Request. Noch zu klären: ob eine Anfrage an die REST-Schnittstelle mit dem öffentlichen Schlüssel als
+  Nutzung zählt; GitHub schaltet geplante Läufe nach 60 Tagen ohne Änderung am Repository ab. Entscheidung offen.
+- **Bierkopf, was die Suche ergab** (nur Suchergebnisse; Wikipedia ist aus der Cloud-Umgebung nicht erreichbar,
+  `ENOTFOUND`, nicht erneut versuchen):
+  - Vor allem in Franken verbreitet, besonders um Bamberg.
+  - Vier Spieler in festen Paaren, die Gegenübersitzenden spielen zusammen.
+  - Schafkopfblatt ohne Siebener, Achter und Neuner, also 20 Karten; der „lange Bierkopf“ behält die Neuner
+    (24 Karten). Augen wie beim Schafkopf: 120, Sieg ab 61.
+  - Trumpf immer gleich: vier Ober, vier Unter, dann die übrigen Herz.
+  - Gezählt wird mit Strichen, zum Beispiel auf dem Bierdeckel. Die Gewinner streichen 1 Strich weg, bei Schneider
+    2 und bei Schwarz 3. Eine Quelle nennt 21 Striche je „Bier“; der Einsatz lässt sich erhöhen. Andernorts gilt
+    „bis 15 Punkte“, und das Verliererpaar zahlt die Maß.
+  - Wie es diese Runde hält, ist offen.
+- **Gefragt (26.12.2026), Antworten hier nachtragen:**
+  1. Spielen immer die Gegenübersitzenden zusammen, den ganzen Abend?
+  2. Wie viele Striche hat ein Bier, und wie viele gibt es für Sieg, Schneider und Schwarz?
+  3. Gibt es Verdoppeln oder Soli?
+  4. Worum geht es: Das Verliererpaar zahlt ein Bier, oder Geld, und wie viel?
+  5. Gibt es an einem Abend beides durcheinander?
+- **Notlösung bis dahin:** Spielen sie Bierkopf um Geld, lässt sich jedes Spiel als „Über Kreuz“ eintragen. Dort
+  spielen die Gegenübersitzenden zusammen, gewertet wie ein Rufspiel: einen aus dem Paar antippen, dann
+  „Gewonnen“ oder „Verloren“.
+- **Für den Entwurf merken:** Abende liegen in der gemeinsamen Runde als Dokumente im Format der Sicherung. Ein
+  neuer Spieltyp oder Abend-Modus darf ältere Apps (ein Mitspieler hat noch nicht aktualisiert) nicht dazu bringen,
+  den Abend falsch zu lesen oder zu überschreiben. Vorher prüfen, wie das Dateiformat unbekannte Werte liest
+  (Kotlin und Web), und ob solche Abende dann sicher als unlesbar gelten (`RoundLink.unreadable`, Vertrag 8.4).
+
 ## Offene Entscheidungen (beim Nutzer bzw. Hauptentwickler)
 
 Dem Nutzer am 15.11.2026 als Fragen gestellt; Antworten hier nachtragen:
