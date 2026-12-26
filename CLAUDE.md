@@ -689,9 +689,17 @@ App braucht außerdem einen Bierkopf-Modus“. Seit dem 22.11.2026 hat sich am R
        dazu eine REST-Anfrage (erwartet 401, weil `anon` keine Rechte hat).
     3. Auf `main` den eigenen Zeitplan bestätigen (`PUT …/enable`). Ob das die Abschaltung nach 60 Tagen ohne
        Änderung am Repository verhindert, ist nicht dokumentiert.
-  - Ob das Access Token des Nutzers Projekte wecken darf, ist nicht geprüft (es hat nur Rechte für die Datenbank).
-    Darf es das nicht, ist der Lauf rot, mit dem Hinweis auf „Restore project“, und GitHub schickt eine E-Mail.
-  - Ausgabe öffentlich: nur Zustand und HTTP-Codes, keine Werte und keine Daten der Runde.
+  - Ob das Access Token des Nutzers Projekte wecken darf, ist nicht geprüft; den Zustand darf es lesen. Darf es nicht
+    wecken, ist der Lauf rot, mit dem Hinweis auf „Restore project“.
+  - E-Mails bei roten geplanten Läufen schickt GitHub laut Doku an den, der den Zeitplan zuletzt geändert hat (nach
+    dem Zusammenführen vermutlich der Nutzer), nach einem Ab- und Wiedereinschalten an den, der eingeschaltet hat.
+    Ob das `PUT …/enable` des Workflows (als `github-actions`) das ändert, ist offen. Dass es den Zähler der 60 Tage
+    zurücksetzt, behauptet nur ein fremdes Werkzeug (gh-workflow-immortality).
+  - Ausgabe öffentlich: nur Zustand und HTTP-Codes, keine Werte und keine Daten der Runde. Wie in `android.yml` und
+    `web.yml` stehen Adresse und öffentlicher Schlüssel im Protokoll (öffentliche Variablen, kein Geheimnis).
+  - Lauf 1 (26.12.2026, Zweig, `d9ddde2`) grün: Zustand `ACTIVE_HEALTHY` (das Projekt lief also wieder),
+    Datenbank antwortet, Datenschnittstelle 401, Bestätigen des Zeitplans auf dem Zweig übersprungen.
+  - Geplant läuft er erst nach einem Pull Request nach `main`.
 - **Bierkopf, was die Suche ergab** (nur Suchergebnisse; Wikipedia ist aus der Cloud-Umgebung nicht erreichbar,
   `ENOTFOUND`, nicht erneut versuchen):
   - Vor allem in Franken verbreitet, besonders um Bamberg.
